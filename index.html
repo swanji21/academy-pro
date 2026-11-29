@@ -628,7 +628,8 @@ const DEFAULT_CONFIG = {
   ltypes: [
     { name:'개인레슨',   membership:true  },
     { name:'그룹레슨',   membership:true  },
-    { name:'원포인트레슨', membership:false }
+    { name:'원포인트레슨', membership:false },
+    { name:'대관',       membership:false }
   ],
   groups: ['A반(월수)','B반(화목)','C반(주말)','D반(월수금)','E반(토일)'],
   coaches: ['김코치','박코치','이코치'],
@@ -639,7 +640,8 @@ const DEFAULT_CONFIG = {
   pricing: {
     '개인레슨':   { 성인:{f1:240000,f2:440000,f3:600000,f4:740000,f5:850000}, 청소년:{f1:220000,f2:400000,f3:560000,f4:690000,f5:800000}, 유소년:{f1:200000,f2:360000,f3:510000,f4:640000,f5:740000} },
     '그룹레슨':   { 성인:{f1:110000,f2:190000,f3:260000,f4:320000,f5:370000}, 청소년:{f1:100000,f2:175000,f3:240000,f4:295000,f5:340000}, 유소년:{f1:90000, f2:160000,f3:220000,f4:270000,f5:310000} },
-    '원포인트레슨':{ once:60000 }
+    '원포인트레슨':{ once:60000 },
+    '대관':{ once:40000 }
   }
 };
 
@@ -715,7 +717,7 @@ function discPct(m){
 // 실제 결제 금액(할인 적용).
 function memberFee(m){ return Math.round(baseFee(m) * (1 - discPct(m)/100)); }
 // 결제 단위 라벨 (예: "주2회 · 3달치", "1일")
-function feeUnit(m){ return isMembership(m.ltype) ? `주${m.freq||1}회 · ${m.term==='3'?'3':'2'}달치` : '1일'; }
+function feeUnit(m){ return isMembership(m.ltype) ? `주${m.freq||1}회 · ${m.term==='3'?'3':'2'}달치` : (m.ltype==='대관'?'1시간':'1일'); }
 
 // ── 남은 횟수 · 결제일 계산 (회원제만) ──
 function payStartOf(m){ return m.paidDate || m.joinDate || TODAY; }          // 현재 결제 주기 시작일
@@ -1891,7 +1893,7 @@ function recalcFee(){
   const discount=Math.max(0,Math.min(100, parseInt($('fdisc')?.value||'0')||0));
   const mm={ltype:ty,cat,term,freq,discount};
   const fee=memberFee(mm), dp=discPct(mm);
-  const unit=isMembership(ty)?`주${freq}회 · ${term==='3'?'3':'2'}달치`:'1일';
+  const unit=isMembership(ty)?`주${freq}회 · ${term==='3'?'3':'2'}달치`:(ty==='대관'?'1시간':'1일');
   const dtxt=dp>0?` · <span style="color:var(--org)">-${dp}%</span>`:'';
   if($('feeShow')) $('feeShow').innerHTML=
     `${W(fee)}<span style="font-family:'Noto Sans KR';font-size:11px;color:var(--txt3);font-weight:400"> / ${unit}${dtxt}</span>`;
