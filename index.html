@@ -608,8 +608,8 @@ body{
 <script>
 'use strict';
 /* ─── Constants ────────────────────────────────────────────────────────────── */
-const CATS    = ['성인','청소년','유소년'];       // 구분
-const CATK    = {'성인':'ad','청소년':'te','유소년':'yo'};
+const CATS    = ['성인','학생'];                  // 구분 (유소년·청소년 → 학생 통합)
+const CATK    = {'성인':'ad','학생':'st'};
 const TERMS   = ['3'];                  // 회원제 결제 개월 — 3달치 고정
 const FREQS   = [1,2,3,4,5];            // 주 N회
 const WEEKS_PER_MONTH = 4;              // 1달 = 4주 (총 횟수 산정 기준)
@@ -638,8 +638,8 @@ const DEFAULT_CONFIG = {
   // 회원제 요금 = 구분 × 주횟수(f1~f5)별 "월 요금". 결제금액 = 월요금 × 개월수(2·3달치).
   // 그룹레슨 기본값은 주변 아카데미 시세(유소년 주1~4회 9/16/22/27만) 참고.
   pricing: {
-    '개인레슨':   { 성인:{f1:240000,f2:440000,f3:600000,f4:740000,f5:850000}, 청소년:{f1:220000,f2:400000,f3:560000,f4:690000,f5:800000}, 유소년:{f1:200000,f2:360000,f3:510000,f4:640000,f5:740000} },
-    '그룹레슨':   { 성인:{f1:110000,f2:190000,f3:260000,f4:320000,f5:370000}, 청소년:{f1:100000,f2:175000,f3:240000,f4:295000,f5:340000}, 유소년:{f1:90000, f2:160000,f3:220000,f4:270000,f5:310000} },
+    '개인레슨':   { 성인:{f1:240000,f2:440000,f3:600000,f4:740000,f5:850000}, 학생:{f1:200000,f2:360000,f3:510000,f4:640000,f5:740000} },
+    '그룹레슨':   { 성인:{f1:110000,f2:190000,f3:260000,f4:320000,f5:370000}, 학생:{f1:90000, f2:160000,f3:220000,f4:270000,f5:310000} },
     '원포인트레슨':{ once:60000 },
     '대관':{ once:40000 }
   }
@@ -685,6 +685,9 @@ function normalizeCfg(){
   if(TERMS.indexOf(cfg.defaultTerm)<0) cfg.defaultTerm='3';
   if(!cfg.freqDisc || typeof cfg.freqDisc!=='object') cfg.freqDisc={};
   if(!cfg.pricing || typeof cfg.pricing!=='object') cfg.pricing = {};
+  // 유소년·청소년 → 학생 통합 마이그레이션 (구버전 저장 설정 보호)
+  Object.keys(cfg.pricing).forEach(k=>{ const p=cfg.pricing[k];
+    if(p && typeof p==='object' && !p['학생'] && (p['유소년']||p['청소년'])) p['학생']=p['유소년']||p['청소년']; });
   cfg.ltypes.forEach(t=>{
     const cur = cfg.pricing[t.name] || {};
     if(t.membership){
@@ -1643,7 +1646,7 @@ function applyFreqPct(ti){
 const readPct=id=>{const el=$(id);return Math.max(0, Math.min(100, parseInt(String(el?.value||'0').replace(/[^0-9]/g,''))||0));};
 // 표시 단위: 'month'(월 요금) | 'session'(회당 요금). 저장은 항상 월 요금, 표시/입력만 전환.
 let priceView='month'; try{ priceView=localStorage.getItem('academyPro:priceView')||'month'; }catch(e){}
-const CATKR={ad:'성인',te:'청소년',yo:'유소년'};
+const CATKR={ad:'성인',st:'학생'};
 function toDisplay(monthly,f){ return priceView==='session' ? Math.round(monthly/(WEEKS_PER_MONTH*f)) : monthly; }
 function fromDisplay(val,f){ return priceView==='session' ? Math.round(val*WEEKS_PER_MONTH*f) : val; }
 function setPriceView(v){ _pSync(); priceView=v; try{localStorage.setItem('academyPro:priceView',v);}catch(e){} renderPriceEditor(); }
