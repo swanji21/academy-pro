@@ -673,7 +673,7 @@ const TODAY   = new Date().toISOString().slice(0,10);
 // 결제금액 = 1일단가 × 주횟수 × 4주 × 개월수(2 또는 3). 비회원제(원포인트)는 단일 1회(once) 요금.
 const DEFAULT_CONFIG = {
   ltypes: [
-    { name:'개인레슨',   membership:true,  term:'2' },
+    { name:'개인레슨',   membership:true,  term:'2', unified:true },
     { name:'그룹레슨',   membership:true,  term:'3' },
     { name:'원포인트레슨', membership:false },
     { name:'대관',       membership:false }
@@ -685,7 +685,7 @@ const DEFAULT_CONFIG = {
   // 회원제 요금 = 구분 × 주횟수(f1~f5)별 "월 요금". 결제금액 = 월요금 × 개월수(2·3달치).
   // 그룹레슨 기본값은 주변 아카데미 시세(유소년 주1~4회 9/16/22/27만) 참고.
   pricing: {
-    '개인레슨':   { 성인:{f1:240000,f2:440000,f3:600000,f4:740000,f5:850000}, 학생:{f1:200000,f2:360000,f3:510000,f4:640000,f5:740000} },
+    '개인레슨':   { all:{f1:200000,f2:360000,f3:510000,f4:640000,f5:740000} },
     '그룹레슨':   { 성인:{f1:110000,f2:190000,f3:260000,f4:320000,f5:370000}, 학생:{f1:90000, f2:160000,f3:220000,f4:270000,f5:310000} },
     '원포인트레슨':{ once:60000 },
     '대관':{ once:40000 }
@@ -738,6 +738,12 @@ function normalizeCfg(){
   // 유소년·청소년 → 학생 통합 마이그레이션 (구버전 저장 설정 보호)
   Object.keys(cfg.pricing).forEach(k=>{ const p=cfg.pricing[k];
     if(p && typeof p==='object' && !p['학생'] && (p['유소년']||p['청소년'])) p['학생']=p['유소년']||p['청소년']; });
+  // 개인레슨 성인·학생 공통(통합) 마이그레이션 — 아직 통합이 아니면 학생 가격으로 통합
+  const _lp=cfg.ltypes.find(t=>t.name==='개인레슨');
+  if(_lp && _lp.membership && !_lp.unified){ _lp.unified=true;
+    const pp=cfg.pricing['개인레슨']||{};
+    if(!pp.all) pp.all = pp['학생']||pp['유소년']||pp['성인']||{};
+    cfg.pricing['개인레슨']=pp; }
   cfg.ltypes.forEach(t=>{
     const cur = cfg.pricing[t.name] || {};
     if(t.membership){
@@ -1555,7 +1561,7 @@ function openPriceList(){
       out+=`<div style="display:flex;align-items:center;gap:7px;margin:15px 0 4px"><span style="width:7px;height:7px;border-radius:2px;background:var(--gold);transform:rotate(45deg)"></span><b style="font-size:15px">${h(t.name)}</b><span style="margin-left:auto;font-size:10px;font-weight:700;color:var(--grn);background:var(--surf2);border:1px solid var(--bdr);padding:2px 9px;border-radius:999px">${tm}달치</span></div>`;
       cats.forEach(cat=>{
         const byc=t.unified?(p.all||{}):(p[cat]||{});
-        out+=`<div style="margin:9px 0 3px"><span style="display:inline-block;padding:3px 11px;border-radius:999px;font-size:11px;font-weight:700;background:${cat==='성인'?'var(--grn)':'var(--blu)'};color:#fff">${h(cat)}</span></div>`;
+        out+=`<div style="margin:9px 0 3px"><span style="display:inline-block;padding:3px 11px;border-radius:999px;font-size:11px;font-weight:700;background:${(t.unified||cat==='성인')?'var(--grn)':'var(--blu)'};color:#fff">${t.unified?'성인·학생 공통':h(cat)}</span></div>`;
         out+=`<table style="width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;table-layout:fixed">`+
              `<tr><th style="${thS};text-align:left;width:26%">주횟수</th><th style="${thS};text-align:right">월 요금</th><th style="${thS};text-align:right;color:var(--grn)">${tm}달치</th><th style="${thS};text-align:right;color:var(--gold)">1회</th></tr>`;
         FREQS.forEach(f=>{
@@ -1590,7 +1596,7 @@ function plPrintBuild(){
       const byc=t.unified?(p.all||{}):(p[cat]||{});
       const cells=FREQS.map(f=>{const m=Number(byc['f'+f])||0,tot=m*tm,per=m?Math.round(m/(f*WEEKS_PER_MONTH)):0;
         return `<td class="fee">${m.toLocaleString()}<small>원/월</small><b>${tot.toLocaleString()}원</b><i>1회 ${per.toLocaleString()}원</i></td>`;}).join('');
-      return `<tr><td class="cat"><span class="bdg ${cat==='성인'?'a':'s'}">${h(cat)}</span></td>${cells}</tr>`;
+      return `<tr><td class="cat"><span class="bdg ${(t.unified||cat==='성인')?'a':'s'}">${t.unified?'성인·학생 공통':h(cat)}</span></td>${cells}</tr>`;
     }).join('');
     const en=enName[t.name]||'';
     tables+=`<h3><span class="dd"></span>${en?en+' ':''}<span class="kr">· ${h(t.name)}</span><span class="tg">${tm}달치</span></h3><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`;
