@@ -1894,9 +1894,11 @@ function recalcFee(){
   const mm={ltype:ty,cat,term,freq,discount};
   const fee=memberFee(mm), dp=discPct(mm);
   const unit=isMembership(ty)?`주${freq}회 · ${term==='3'?'3':'2'}달치`:(ty==='대관'?'1시간':'1일');
+  const per=Math.round(fee/(totalSessions(mm)||1));
+  const perTxt=isMembership(ty)?` · 1회 ${W(per)}`:'';
   const dtxt=dp>0?` · <span style="color:var(--org)">-${dp}%</span>`:'';
   if($('feeShow')) $('feeShow').innerHTML=
-    `${W(fee)}<span style="font-family:'Noto Sans KR';font-size:11px;color:var(--txt3);font-weight:400"> / ${unit}${dtxt}</span>`;
+    `${W(fee)}<span style="font-family:'Noto Sans KR';font-size:11px;color:var(--txt3);font-weight:400"> / ${unit}${perTxt}${dtxt}</span>`;
 }
 
 function saveMember(id){
