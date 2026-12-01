@@ -77,6 +77,8 @@ body{
 
 /* ── App Shell ── */
 #shell{
+  position:relative;
+  isolation:isolate;
   display:flex;
   flex-direction:column;
   /* Use dvh with vh fallback — vh first so dvh wins where supported */
@@ -102,7 +104,7 @@ body{
   z-index:20;
 }
 .hdr-logo{display:flex;align-items:center;gap:9px;flex-shrink:0}
-.hdr-logo .crest{width:32px;height:32px;flex:0 0 auto;display:block;border-radius:50%}
+.hdr-logo .crest{width:36px;height:36px;flex:0 0 auto;display:block;border-radius:50%}
 .hdr-logo .lg-tx{display:flex;flex-direction:column;line-height:1}
 .hdr-logo .lg-tx b{font-weight:900;font-size:13px;color:#fff;letter-spacing:.2px}
 .hdr-logo .lg-tx i{font-family:'DM Mono',monospace;font-style:normal;font-size:7.5px;letter-spacing:1.6px;color:var(--gold);margin-top:3px}
@@ -143,6 +145,11 @@ body{
 .sync-btn.on .dot{background:var(--grn)}
 
 /* ── Content area ── */
+#shell::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:url(crest.png) center 55%/min(72vmin,600px) no-repeat;opacity:.07;
+}
+@media print{ #shell::before{display:none} }
 #page{
   flex:1;
   /* Critical: overflow:auto + -webkit-overflow-scrolling for iOS momentum scroll */
@@ -616,7 +623,7 @@ body{
 <div id="shell">
   <header id="hdr">
     <div class="hdr-logo">
-      <img class="crest" src="crest.png" alt="EZRA FC" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+      <img class="crest" src="elephant-logo.png" alt="에스라 풋볼 클럽" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
       <svg class="crest" viewBox="0 0 100 100" style="display:none" aria-label="EZRA FC">
         <circle cx="50" cy="50" r="48" fill="#16428a" stroke="#f5b133" stroke-width="3"/>
         <circle cx="50" cy="50" r="33" fill="#f5b133"/>
