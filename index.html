@@ -664,7 +664,7 @@ body{
 /* ─── Constants ────────────────────────────────────────────────────────────── */
 const CATS    = ['성인','학생'];                  // 구분 (유소년·청소년 → 학생 통합)
 const CATK    = {'성인':'ad','학생':'st'};
-const TERMS   = ['2','3'];              // 회원제 결제 개월 — 유형별(개인 2달치·그룹 3달치)
+const TERMS   = ['1','2','3'];          // 회원제 결제 개월 — 1개월 기본 + 2·3달치 선불 할인
 const FREQS   = [1,2,3,4,5];            // 주 N회
 const WEEKS_PER_MONTH = 4;              // 1달 = 4주 (총 횟수 산정 기준)
 const POS     = ['FW','MF','DF','GK','없음'];
@@ -687,8 +687,8 @@ const DEFAULT_CONFIG = {
   ],
   groups: ['A반(월수)','B반(화목)','C반(주말)','D반(월수금)','E반(토일)'],
   coaches: ['김코치','박코치','이코치'],
-  termDiscount: { '2':0, '3':0 },   // 결제 개월별 할인율(%) — 회원제 공통
-  defaultTerm: '3',                 // 신규 회원 기본 결제 개월 — 3달치 고정
+  termDiscount: { '1':0, '2':5, '3':10 },   // 선불 할인율(%) — 2달치 5% · 3달치 10%
+  defaultTerm: '1',                 // 신규 회원 기본 결제 개월 — 월 결제
   // 회원제 요금 = 구분 × 주횟수(f1~f5)별 "월 요금". 결제금액 = 월요금 × 개월수(2·3달치).
   // 그룹레슨 기본값은 주변 아카데미 시세(유소년 주1~4회 9/16/22/27만) 참고.
   pricing: {
@@ -716,8 +716,9 @@ let cfg = clone(DEFAULT_CONFIG);   // 편집·동기화되는 설정(수강목�
 // 설정 접근 헬퍼
 function ltypeNames(){ return cfg.ltypes.map(t=>t.name); }
 function ltypeObj(name){ return cfg.ltypes.find(t=>t.name===name); }
-// 레슨 유형별 결제 개월 — 개인레슨 2달치 / 그룹레슨 3달치 (유형 설정의 term, 없으면 이름 기준 기본값)
-function termOf(name){ const t=ltypeObj(name); const v=t&&t.term; return (v==='2'||v==='3')?v:(name==='개인레슨'?'2':'3'); }
+// 회원 결제 개월수(1·2·3) — 회원이 선택. 선불 2·3달치는 termDiscount 할인 적용.
+function termMul(m){ return Math.max(1, Number(m&&m.term)||1); }
+function termTxt(t){ t=String(t||'1'); return t==='1'?'1개월':t+'달치'; }
 function isMembership(name){ const t=ltypeObj(name); return t?!!t.membership:false; }
 function ltColor(name){ const i=cfg.ltypes.findIndex(t=>t.name===name); return LTC_PAL[(i<0?0:i)%LTC_PAL.length]; }
 // 요금 값을 주횟수별 월요금 객체 {f1..f5}로 변환.
@@ -737,9 +738,13 @@ function normalizeCfg(){
   if(!Array.isArray(cfg.ltypes) || !cfg.ltypes.length) cfg.ltypes = clone(DEFAULT_CONFIG.ltypes);
   if(!Array.isArray(cfg.groups) || !cfg.groups.length) cfg.groups = DEFAULT_CONFIG.groups.slice();
   if(!Array.isArray(cfg.coaches) || !cfg.coaches.length) cfg.coaches = DEFAULT_CONFIG.coaches.slice();
-  if(!cfg.termDiscount || typeof cfg.termDiscount!=='object') cfg.termDiscount = {'2':0,'3':0};
+  // 월 결제 + 선불 할인 마이그레이션 — 구버전(1 키 없음)은 신규 기본값(2달 5%·3달 10%, 기본 월결제)으로
+  if(!cfg.termDiscount || typeof cfg.termDiscount!=='object' || !('1' in cfg.termDiscount)){
+    cfg.termDiscount = clone(DEFAULT_CONFIG.termDiscount);
+    cfg.defaultTerm = DEFAULT_CONFIG.defaultTerm;
+  }
   TERMS.forEach(t=>{ if(typeof cfg.termDiscount[t]!=='number') cfg.termDiscount[t]=0; });
-  if(TERMS.indexOf(cfg.defaultTerm)<0) cfg.defaultTerm='3';
+  if(TERMS.indexOf(cfg.defaultTerm)<0) cfg.defaultTerm='1';
   if(!cfg.freqDisc || typeof cfg.freqDisc!=='object') cfg.freqDisc={};
   if(!cfg.pricing || typeof cfg.pricing!=='object') cfg.pricing = {};
   // 유소년·청소년 → 학생 통합 마이그레이션 (구버전 저장 설정 보호)
@@ -772,7 +777,7 @@ function baseFee(m){
   const t = ltypeObj(m.ltype);
   const byCat = (t && t.unified) ? (p.all||{}) : (p[m.cat] || p['성인'] || {});
   const monthly = Number(byCat['f'+(m.freq||1)])||0;
-  return monthly * (termOf(m.ltype)==='3'?3:2);
+  return monthly * termMul(m);
 }
 // 총 할인율(%) = 결제개월 할인(회원제) + 회원별 할인, 0~100 제한.
 function discPct(m){
@@ -783,18 +788,18 @@ function discPct(m){
 // 실제 결제 금액(할인 적용).
 function memberFee(m){ return Math.round(baseFee(m) * (1 - discPct(m)/100)); }
 // 결제 단위 라벨 (예: "주2회 · 3달치", "1일")
-function feeUnit(m){ return isMembership(m.ltype) ? `주${m.freq||1}회 · ${termOf(m.ltype)}달치` : (m.ltype==='대관'?'1시간':'1일'); }
+function feeUnit(m){ return isMembership(m.ltype) ? `주${m.freq||1}회 · ${termTxt(m.term)}` : (m.ltype==='대관'?'1시간':'1일'); }
 
 // ── 남은 횟수 · 결제일 계산 (회원제만) ──
 function payStartOf(m){ return m.paidDate || m.joinDate || TODAY; }          // 현재 결제 주기 시작일
-function totalSessions(m){ return isMembership(m.ltype) ? (m.freq||1)*WEEKS_PER_MONTH*(termOf(m.ltype)==='3'?3:2) : 1; }
+function totalSessions(m){ return isMembership(m.ltype) ? (m.freq||1)*WEEKS_PER_MONTH*termMul(m) : 1; }
 function usedSessions(m){                                                     // 결제 시작일 이후 출석/지각 수
   const start=payStartOf(m), r=att[m.id]||{};
   return Object.keys(r).filter(d=>(r[d]==='present'||r[d]==='late') && d>=start && d<=TODAY).length;
 }
 function remainingSessions(m){ return Math.max(0, totalSessions(m)-usedSessions(m)); }
 function addMonthsISO(dateStr,n){ const d=new Date((dateStr||TODAY)+'T00:00:00'); if(isNaN(d.getTime())) return null; d.setMonth(d.getMonth()+n); return d.toISOString().slice(0,10); }
-function nextPayDate(m){ return isMembership(m.ltype) ? addMonthsISO(payStartOf(m), termOf(m.ltype)==='3'?3:2) : null; }
+function nextPayDate(m){ return isMembership(m.ltype) ? addMonthsISO(payStartOf(m), termMul(m)) : null; }
 function daysUntil(dateStr){ if(!dateStr) return null; return Math.round((new Date(dateStr+'T00:00:00')-new Date(TODAY+'T00:00:00'))/86400000); }
 function ddayLabel(dateStr){ const n=daysUntil(dateStr); if(n===null) return ''; return n===0?'D-DAY':(n>0?'D-'+n:'D+'+(-n)); }
 
@@ -807,7 +812,7 @@ function seedData(){
     const names=ltypeNames();
     const ltype=names[i%names.length];
     const cat=CATS[i%CATS.length];
-    const term='3';   // 3달치 고정
+    const term=String(1+(i%3));  // 1·2·3달치 섞어서(데모)
     const freq=1+(i%5);           // 주 1~5회
     const dago=30+Math.floor(Math.random()*370);
     const jd=new Date(); jd.setDate(jd.getDate()-dago);
@@ -1538,12 +1543,12 @@ function openSettings(){
       <span>💰 요금표 편집</span><span style="opacity:.8;font-weight:400">주횟수별 ›</span></button>
     <div style="background:var(--bg2);border:1px solid var(--bdr);border-radius:10px;padding:12px 13px;margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px">
       <div style="min-width:0">
-        <div style="font-size:12px;font-weight:700;color:var(--txt)">결제 개월</div>
-        <div style="font-size:11px;color:var(--txt3)">레슨 유형별 고정</div>
+        <div style="font-size:12px;font-weight:700;color:var(--txt)">결제 방식</div>
+        <div style="font-size:11px;color:var(--txt3)">월 결제 + 선불 할인 (요금표 편집에서 조정)</div>
       </div>
       <div style="flex-shrink:0;display:flex;gap:6px">
-        <div style="background:var(--surf3);color:var(--txt);font-size:11px;font-weight:700;padding:7px 11px;border-radius:9px">개인 2달치</div>
-        <div style="background:var(--grn);color:#fff;font-size:11px;font-weight:700;padding:7px 11px;border-radius:9px">그룹 3달치</div>
+        <div style="background:var(--surf3);color:var(--txt);font-size:11px;font-weight:700;padding:7px 11px;border-radius:9px">2달치 ${Number(cfg.termDiscount&&cfg.termDiscount['2'])||0}%↓</div>
+        <div style="background:var(--grn);color:#fff;font-size:11px;font-weight:700;padding:7px 11px;border-radius:9px">3달치 ${Number(cfg.termDiscount&&cfg.termDiscount['3'])||0}%↓</div>
       </div>
     </div>
     <div class="f-actions" style="margin-top:16px">
@@ -1555,27 +1560,25 @@ function setDefaultTerm(v){ cfg.defaultTerm=v; persist(); openSettings(); toast2
 
 /* ─── 요금표 보기 (설정된 요금 기준 자동 생성, 읽기 전용) ───────────────────────── */
 function openPriceList(){
-  const tN=lt=>(termOf(lt)==='3'?3:2);
+  const td=cfg.termDiscount||{}, d2=Number(td['2'])||0, d3=Number(td['3'])||0;
   const thS='font-size:10px;font-weight:700;color:var(--txt3);padding:6px 6px;border-bottom:1.5px solid var(--bdr2)';
   const tdB='padding:7px 6px;border-bottom:1px solid var(--bdr)';
   let out=`<div class="pl-doc">`;
-  out+=`<div style="font-size:11px;color:var(--txt2);line-height:1.5;margin:-2px 0 6px">회원제는 유형별 개월(<b style="color:var(--txt)">개인 2달치·그룹 3달치</b>) 단위로 결제합니다. 각 줄에 <b style="color:var(--txt)">월 요금</b> · <b style="color:var(--grn)">결제 총액</b> · <b style="color:var(--gold)">1회 단가</b>, <b style="color:var(--gold)">회차</b>는 총 횟수입니다.</div>`;
+  out+=`<div style="font-size:11px;color:var(--txt2);line-height:1.5;margin:-2px 0 8px"><b style="color:var(--txt)">월 결제 기본</b> · 2달치 선불 <b style="color:var(--grn)">${d2}%</b> ↓ · 3달치 선불 <b style="color:var(--grn)">${d3}%</b> ↓. 아래 표는 <b style="color:var(--txt)">월 요금</b>과 <b style="color:var(--gold)">1회 단가</b>입니다.</div>`;
   cfg.ltypes.forEach(t=>{
     const p=cfg.pricing[t.name]||{};
     if(t.membership){
-      const tm=tN(t.name);
       const cats=t.unified?['전체']:CATS;
-      out+=`<div style="display:flex;align-items:center;gap:7px;margin:15px 0 4px"><span style="width:7px;height:7px;border-radius:2px;background:var(--gold);transform:rotate(45deg)"></span><b style="font-size:15px">${h(t.name)}</b><span style="margin-left:auto;font-size:10px;font-weight:700;color:var(--grn);background:var(--surf2);border:1px solid var(--bdr);padding:2px 9px;border-radius:999px">${tm}달치</span></div>`;
+      out+=`<div style="display:flex;align-items:center;gap:7px;margin:15px 0 4px"><span style="width:7px;height:7px;border-radius:2px;background:var(--gold);transform:rotate(45deg)"></span><b style="font-size:15px">${h(t.name)}</b><span style="margin-left:auto;font-size:10px;font-weight:700;color:var(--grn);background:var(--surf2);border:1px solid var(--bdr);padding:2px 9px;border-radius:999px">월 결제</span></div>`;
       cats.forEach(cat=>{
         const byc=t.unified?(p.all||{}):(p[cat]||{});
         out+=`<div style="margin:9px 0 3px"><span style="display:inline-block;padding:3px 11px;border-radius:999px;font-size:11px;font-weight:700;background:${(t.unified||cat==='성인')?'var(--grn)':'var(--blu)'};color:#fff">${t.unified?'성인·학생 공통':h(cat)}</span></div>`;
         out+=`<table style="width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;table-layout:fixed">`+
-             `<tr><th style="${thS};text-align:left;width:26%">주횟수</th><th style="${thS};text-align:right">월 요금</th><th style="${thS};text-align:right;color:var(--grn)">${tm}달치</th><th style="${thS};text-align:right;color:var(--gold)">1회</th></tr>`;
+             `<tr><th style="${thS};text-align:left;width:40%">주횟수</th><th style="${thS};text-align:right">월 요금</th><th style="${thS};text-align:right;color:var(--gold)">1회 단가</th></tr>`;
         FREQS.forEach(f=>{
-          const m=Number(byc['f'+f])||0, tot=m*tm, per=m?Math.round(m/(f*WEEKS_PER_MONTH)):0, sess=f*WEEKS_PER_MONTH*tm;
-          out+=`<tr><td style="${tdB};font-size:12px;font-weight:700;color:var(--txt)">주${f}회 <span style="font-size:9px;font-weight:400;color:var(--gold)">${sess}회</span></td>`+
-               `<td style="${tdB};text-align:right;font-size:11px;color:var(--txt2)">${m.toLocaleString()}</td>`+
-               `<td style="${tdB};text-align:right;font-size:12px;font-weight:700;color:var(--grn)">${tot.toLocaleString()}</td>`+
+          const mo=Number(byc['f'+f])||0, per=mo?Math.round(mo/(f*WEEKS_PER_MONTH)):0;
+          out+=`<tr><td style="${tdB};font-size:12px;font-weight:700;color:var(--txt)">주${f}회 <span style="font-size:9px;font-weight:400;color:var(--txt3)">월 ${f*WEEKS_PER_MONTH}회</span></td>`+
+               `<td style="${tdB};text-align:right;font-size:13px;font-weight:700;color:var(--grn)">${mo.toLocaleString()}</td>`+
                `<td style="${tdB};text-align:right;font-size:10.5px;color:var(--gold2)">${per.toLocaleString()}</td></tr>`;
         });
         out+=`</table>`;
@@ -1585,41 +1588,48 @@ function openPriceList(){
       out+=`<div style="display:flex;align-items:center;gap:10px;margin-top:12px;border:1px solid rgba(245,177,51,.5);border-radius:10px;padding:12px 14px;background:var(--surf2)"><b style="font-size:13px">${h(t.name)}</b><span style="font-family:'DM Serif Display',serif;font-size:22px;color:var(--grn);margin-left:auto">${once.toLocaleString()}<span style="font-size:12px;font-family:'Noto Sans KR'">원</span></span><span style="font-size:10px;color:var(--txt3)">/ ${unit}</span></div>`;
     }
   });
-  out+=`<div style="font-size:10px;color:var(--txt3);line-height:1.6;margin-top:14px;border-top:1px solid var(--bdr);padding-top:10px">· 금액은 부가세 포함 월 요금 기준 · 1회 단가 = 월 요금 ÷ (주 횟수 × 4주) · 회원별 개별 할인은 등록 시 별도 안내</div>`;
+  out+=`<div style="margin-top:15px;border:1px solid rgba(34,66,138,.2);border-radius:10px;overflow:hidden">
+    <div style="background:var(--grn);color:#fff;font-size:11px;font-weight:700;padding:7px 14px">선불 할인</div>
+    <div style="display:flex;text-align:center">
+      <div style="flex:1;padding:9px 6px"><div style="font-size:10px;color:var(--txt3)">1개월</div><div style="font-size:13px;font-weight:800;color:var(--txt)">기본</div></div>
+      <div style="flex:1;padding:9px 6px;border-left:1px solid var(--bdr)"><div style="font-size:10px;color:var(--txt3)">2달치</div><div style="font-size:13px;font-weight:800;color:var(--grn)">${d2}% ↓</div></div>
+      <div style="flex:1;padding:9px 6px;border-left:1px solid var(--bdr)"><div style="font-size:10px;color:var(--txt3)">3달치</div><div style="font-size:13px;font-weight:800;color:var(--grn)">${d3}% ↓</div></div>
+    </div></div>`;
+  out+=`<div style="font-size:10px;color:var(--txt3);line-height:1.6;margin-top:12px;border-top:1px solid var(--bdr);padding-top:10px">· 금액은 부가세 포함 월 요금 · 2·3달치 선불 시 위 할인율 적용 (결제액 = 월 요금 × 개월수 × (1−할인)) · 1회 단가 = 월 요금 ÷ (주 횟수 × 4주) · 회원별 개별 할인은 등록 시 별도 안내</div>`;
   out+=`</div>`;
   out+=`<div class="f-actions pl-noprint" style="margin-top:14px"><button class="btn btn-s" style="flex:1" onclick="closeSheet()">닫기</button><button class="btn btn-g" style="flex:1" onclick="savePL()">⬇ PDF 저장</button></div>`;
   showSheet('요금표', out);
 }
 /* 저장(인쇄)용 — 가격표 PDF와 동일한 브랜드 레이아웃을 설정 요금(cfg)으로 생성 */
 function plPrintBuild(){
-  const tN=lt=>(termOf(lt)==='3'?3:2);
+  const td=cfg.termDiscount||{}, d2=Number(td['2'])||0, d3=Number(td['3'])||0;
   const mTypes=cfg.ltypes.filter(t=>t.membership), nTypes=cfg.ltypes.filter(t=>!t.membership);
   const enName={'개인레슨':'PRIVATE','그룹레슨':'GROUP','원포인트레슨':'ONE-POINT','대관':'RENTAL'};
   let tables='';
   mTypes.forEach(t=>{
-    const p=cfg.pricing[t.name]||{}, tm=tN(t.name), cats=t.unified?['전체']:CATS;
-    const head='<th>구분</th>'+FREQS.map(f=>`<th>주 ${f}회<em>${f*WEEKS_PER_MONTH*tm}회</em></th>`).join('');
+    const p=cfg.pricing[t.name]||{}, cats=t.unified?['전체']:CATS;
+    const head='<th>구분</th>'+FREQS.map(f=>`<th>주 ${f}회<em>월 ${f*WEEKS_PER_MONTH}회</em></th>`).join('');
     const rows=cats.map(cat=>{
       const byc=t.unified?(p.all||{}):(p[cat]||{});
-      const cells=FREQS.map(f=>{const m=Number(byc['f'+f])||0,tot=m*tm,per=m?Math.round(m/(f*WEEKS_PER_MONTH)):0;
-        return `<td class="fee">${m.toLocaleString()}<small>원/월</small><b>${tot.toLocaleString()}원</b><i>1회 ${per.toLocaleString()}원</i></td>`;}).join('');
+      const cells=FREQS.map(f=>{const mo=Number(byc['f'+f])||0,per=mo?Math.round(mo/(f*WEEKS_PER_MONTH)):0;
+        return `<td class="fee">${mo.toLocaleString()}<small>원/월</small><i>1회 ${per.toLocaleString()}원</i></td>`;}).join('');
       return `<tr><td class="cat"><span class="bdg ${(t.unified||cat==='성인')?'a':'s'}">${t.unified?'성인·학생 공통':h(cat)}</span></td>${cells}</tr>`;
     }).join('');
     const en=enName[t.name]||'';
-    tables+=`<h3><span class="dd"></span>${en?en+' ':''}<span class="kr">· ${h(t.name)}</span><span class="tg">${tm}달치</span></h3><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+    tables+=`<h3><span class="dd"></span>${en?en+' ':''}<span class="kr">· ${h(t.name)}</span><span class="tg">월 결제</span></h3><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`;
   });
   const duo=nTypes.map(t=>{const once=Number((cfg.pricing[t.name]||{}).once)||0,unit=(t.name==='대관'?'시간당':'1회'),en=enName[t.name]||'';
     return `<div class="mini"><div class="mh"><span class="dd"></span>${en?en+' ':''}<span class="kr">· ${h(t.name)}</span><span class="tg2">${unit}</span></div><div class="once"><div class="big">${once.toLocaleString()}<small>원${t.name==='대관'?' / 시간':''}</small></div><div class="lbl">${t.name==='대관'?'풋살장 1면 대관 · 1시간 기준':'1회 단발 · 등록·개월 결제 없이 신청'}</div></div></div>`;}).join('');
   return `<div class="pl-sheet">
     <div class="pl-band"><img class="crest" src="${PL_CREST}" alt="EZRA FC"><div class="bt"><div class="kr">에스라 풋볼 클럽</div><div class="en">EZRA FOOTBALL CLUB</div></div><div class="tag">수강료 안내</div></div>
     <div class="pl-body">
-      <p class="lead">회원제는 레슨 유형별 개월수로 결제합니다 — <b>개인레슨 2달치 · 그룹레슨 3달치</b>. 구분은 <b>성인 / 학생(유소년·청소년)</b>. 각 칸: 월 요금 · 결제 총액 · 1회 단가, 헤더는 회차(총 횟수)입니다.</p>
+      <p class="lead"><b>월 결제 기본</b> · 2달치 선불 <b>${d2}%</b> · 3달치 선불 <b>${d3}%</b> 할인. 개인레슨은 성인·학생 공통가, 그룹레슨은 성인/학생 구분(학생=유소년·청소년). 각 칸: 월 요금 · 1회 단가.</p>
       ${tables}
       <div class="duo">${duo}</div>
       <div class="pay">
-        <div class="r"><div class="k">결제 개월</div><div class="v"><b>개인레슨 2달치 · 그룹레슨 3달치</b> 단위 결제 (결제 총액 = 월 요금 × 개월수)</div></div>
-        <div class="r"><div class="k">구분</div><div class="v"><b>성인 / 학생</b> 2단계 — 학생은 유소년·청소년 공통 요금</div></div>
-        <div class="r"><div class="k">1회 단가</div><div class="v">월 요금 ÷ (주 횟수 × 4주) · 결제 개월과 무관하게 동일</div></div>
+        <div class="r"><div class="k">결제 방식</div><div class="v"><b>월 결제 기본</b> · 2달치 선불 <b>${d2}%</b> 할인 · 3달치 선불 <b>${d3}%</b> 할인 (결제액 = 월 요금 × 개월수 × (1−할인))</div></div>
+        <div class="r"><div class="k">구분</div><div class="v"><b>개인레슨</b> 성인·학생 공통 · <b>그룹레슨</b> 성인/학생 구분(학생=유소년·청소년)</div></div>
+        <div class="r"><div class="k">1회 단가</div><div class="v">월 요금 ÷ (주 횟수 × 4주)</div></div>
       </div>
       <div class="notes">· 금액은 부가세 포함 월 요금 기준 · 회원별 개별 할인은 등록 시 별도 안내 · 요금·반 편성은 변경될 수 있으며 자세한 사항은 코치에게 문의해 주세요.</div>
       <div class="foot">EZRA FOOTBALL CLUB · THE POWER OF HELP</div>
@@ -1874,7 +1884,7 @@ function renderPriceEditor(){
   }).join('');
   showSheet('요금표 편집', `
     <div style="font-size:12px;color:var(--txt2);line-height:1.6;margin-bottom:10px">
-      회원제는 주횟수별 월 요금을 입력하면, 결제금액 = 월요금 × 개월수(개인 2달치·그룹 3달치)로 자동 계산됩니다.
+      회원제는 주횟수별 월 요금을 입력합니다. 기본 월 결제이며, 결제금액 = 월요금 × 개월수 × (1−선불할인)으로 자동 계산됩니다.
       금액은 <b style="color:var(--txt)">${unitLbl} 기준</b>으로 표시 중이며, 각 칸 아래에 반대 단위도 함께 보입니다.
     </div>
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px">
@@ -1885,9 +1895,11 @@ function renderPriceEditor(){
       </div>
     </div>
     <div style="background:var(--bg2);border:1px solid var(--bdr);border-radius:10px;padding:11px 12px;margin-top:12px">
-      <div style="font-size:11px;font-weight:700;color:var(--txt2);margin-bottom:6px">3달치 할인 (%)
-        <span style="color:var(--txt3);font-weight:400">· 회원제 전체 공통 · 3달치 고정</span></div>
+      <div style="font-size:11px;font-weight:700;color:var(--txt2);margin-bottom:6px">선불 할인 (%)
+        <span style="color:var(--txt3);font-weight:400">· 회원제 전체 공통 · 월 결제 기본</span></div>
       <div style="display:flex;gap:7px">
+        <div class="fg" style="flex:1;margin:0"><label class="fl">2달치 할인율</label>
+          <input class="fi" type="number" inputmode="numeric" id="td_2" value="${_pd['2']||0}"></div>
         <div class="fg" style="flex:1;margin:0"><label class="fl">3달치 할인율</label>
           <input class="fi" type="number" inputmode="numeric" id="td_3" value="${_pd['3']||0}"></div>
       </div>
@@ -1994,8 +2006,7 @@ function openMemberForm(id){
       <div class="fg" id="wrapFreq"><label class="fl">주횟수</label>
         <select class="fi" id="ffreq" onchange="recalcFee()">${FREQS.map(f=>`<option value="${f}" ${String(m?.freq||1)===String(f)?'selected':''}>주${f}회</option>`).join('')}</select></div>
       <div class="fg" id="wrapTerm"><label class="fl">결제</label>
-        <input type="hidden" id="fterm" value="${termOf(m?.ltype||ltypeNames()[0])}">
-        <div class="fi" style="display:flex;align-items:center;color:var(--txt);background:var(--surf2)"><span id="ftermLbl">${termOf(m?.ltype||ltypeNames()[0])}달치</span> <span style="color:var(--txt3);font-weight:400;font-size:11px;margin-left:6px">유형 고정</span></div></div>
+        <select class="fi" id="fterm" onchange="recalcFee()">${TERMS.map(t=>{const d=Number(cfg.termDiscount&&cfg.termDiscount[t])||0;return `<option value="${t}" ${(m?.term||cfg.defaultTerm||'1')===t?'selected':''}>${t==='1'?'1개월':t+'달치'}${d>0?` (${d}%↓)`:''}</option>`;}).join('')}</select></div>
     </div>
     <div class="frow">
       <div class="fg"><label class="fl">반</label>
@@ -2031,7 +2042,6 @@ function onTypeChange(){
   const ty=$('fty')?.value;
   const mem=isMembership(ty);
   ['wrapCat','wrapFreq','wrapTerm'].forEach(idn=>{ if($(idn)) $(idn).style.display = mem?'':'none'; });
-  if(mem){ const tm=termOf(ty); if($('fterm')) $('fterm').value=tm; if($('ftermLbl')) $('ftermLbl').textContent=tm+'달치'; }
   recalcFee();
 }
 function recalcFee(){
@@ -2039,7 +2049,7 @@ function recalcFee(){
   const discount=Math.max(0,Math.min(100, parseInt($('fdisc')?.value||'0')||0));
   const mm={ltype:ty,cat,term,freq,discount};
   const fee=memberFee(mm), dp=discPct(mm);
-  const unit=isMembership(ty)?`주${freq}회 · ${termOf(ty)}달치`:(ty==='대관'?'1시간':'1일');
+  const unit=isMembership(ty)?`주${freq}회 · ${termTxt(term)}`:(ty==='대관'?'1시간':'1일');
   const per=Math.round(fee/(totalSessions(mm)||1));
   const perTxt=isMembership(ty)?` · 1회 ${W(per)}`:'';
   const dtxt=dp>0?` · <span style="color:var(--org)">-${dp}%</span>`:'';
@@ -2052,7 +2062,7 @@ function saveMember(id){
   if(!name){toast2('이름을 입력하세요','err');return;}
   const data={name,phone:$('fp')?.value||'',birth:$('fb')?.value||'',
     ltype:$('fty')?.value||ltypeNames()[0],cat:$('fcat')?.value||'성인',
-    freq:parseInt($('ffreq')?.value||'1')||1,term:termOf($('fty')?.value||ltypeNames()[0]),
+    freq:parseInt($('ffreq')?.value||'1')||1,term:$('fterm')?.value||cfg.defaultTerm||'1',
     discount:Math.max(0,Math.min(100, parseInt($('fdisc')?.value||'0')||0)),
     group:$('fg_')?.value||cfg.groups[0],
     pos:$('fpos')?.value||'없음',coach:$('fco')?.value||cfg.coaches[0],
