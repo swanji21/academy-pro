@@ -904,6 +904,8 @@ function snapshot(){ return { members, att, evts, cfg }; }
 function applyData(d){
   if(!d || typeof d !== 'object') return false;
   members = Array.isArray(d.members) ? d.members : [];
+  // 구분 통합 마이그레이션: 기존 청소년·유소년 회원 → 학생 (요금 매칭 보호)
+  members.forEach(m=>{ if(m && (m.cat==='청소년'||m.cat==='유소년')) m.cat='학생'; });
   att     = (d.att && typeof d.att === 'object') ? d.att : {};
   evts    = Array.isArray(d.evts) ? d.evts : [];
   if(d.cfg && typeof d.cfg === 'object') cfg = d.cfg;                 // 신 구조
