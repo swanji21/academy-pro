@@ -1004,6 +1004,7 @@ let attDate=TODAY, attGrp='전체';
 let srch='', fGrp='전체', fLvl='전체', fStat='전체', pg=1;
 const PGS=12;
 let calY=new Date().getFullYear(), calM=new Date().getMonth(), selDate=TODAY;
+let schedView='month';   // 일정 보기: 'month'(월간) | 'week'(주간 타임표)
 
 /* ─── Computed ───────────────────────────────────────────────────────────────── */
 const attRate = id => {
@@ -1323,13 +1324,14 @@ function evStatus(e){
   return {label:'모집중', color:'#f97316', txt:`${cur}/${denom}`};
 }
 function vSched(){
+  if(schedView==='week') return vSchedWeek();
   const ms=`${calY}-${String(calM+1).padStart(2,'0')}`;
   const mEvts=evts.filter(e=>e.date.startsWith(ms)).sort((a,b)=>a.date===b.date?a.start.localeCompare(b.start):a.date.localeCompare(b.date));
   // 날짜별로 묶기
   const byDate={}; mEvts.forEach(e=>{ (byDate[e.date]=byDate[e.date]||[]).push(e); });
   const dates=Object.keys(byDate).sort();
-  return`
-<div class="card" style="margin:14px 16px 12px">
+  return schedToggle()+`
+<div class="card" style="margin:10px 16px 12px">
   <div class="cal-nav">
     <button class="btn btn-s btn-sm" onclick="prevM()" style="min-width:40px">‹</button>
     <div class="cal-month-lbl">${calY}년 ${calM+1}월</div>
@@ -1397,6 +1399,52 @@ function vSched(){
 </div>`;
 }
 function goToday(){ const t=new Date(); calY=t.getFullYear(); calM=t.getMonth(); selDate=TODAY; renderPage(); }
+function setSchedView(v){ schedView=v; renderPage(); }
+function schedToggle(){
+  const b=(v,l)=>`<button onclick="setSchedView('${v}')" style="border:none;cursor:pointer;font-size:12px;font-weight:700;padding:6px 18px;border-radius:7px;background:${schedView===v?'var(--grn)':'transparent'};color:${schedView===v?'#fff':'var(--txt2)'}">${l}</button>`;
+  return `<div style="display:flex;justify-content:center;padding:12px 16px 0"><div style="display:inline-flex;background:var(--surf2);border:1px solid var(--bdr);border-radius:9px;padding:2px;gap:2px">${b('month','월간')}${b('week','주간 타임표')}</div></div>`;
+}
+function syncCalToSel(){ const d=new Date((selDate||TODAY)+'T00:00:00'); if(!isNaN(d)){ calY=d.getFullYear(); calM=d.getMonth(); } }
+function prevW(){ selDate=DA(selDate||TODAY,-7); syncCalToSel(); renderPage(); }
+function nextW(){ selDate=DA(selDate||TODAY, 7); syncCalToSel(); renderPage(); }
+function weekDates(iso){ const d=new Date((iso||TODAY)+'T00:00:00'); const sun=DA(iso||TODAY,-d.getDay()); return Array.from({length:7},(_,i)=>DA(sun,i)); }
+// ── 주간 타임 일정표 (요일 × 시간 그리드) ──
+function vSchedWeek(){
+  const wd=weekDates(selDate||TODAY);
+  const inWeek=evts.filter(e=>wd.indexOf(e.date)>=0);
+  let minH=24,maxH=0;
+  inWeek.forEach(e=>{ const sh=parseInt(e.start)||0; let eh=parseInt(e.end)||(sh+1); if((parseInt((e.end||'').slice(3))||0)>0) eh+=1; minH=Math.min(minH,sh); maxH=Math.max(maxH,eh); });
+  if(minH>=maxH){ minH=10; maxH=22; }
+  minH=Math.max(6,minH); maxH=Math.min(23,Math.max(maxH,minH+1));
+  const byDH={}; inWeek.forEach(e=>{ const k=e.date+'@'+(parseInt(e.start)||0); (byDH[k]=byDH[k]||[]).push(e); });
+  const colW=74;
+  const head=`<th style="position:sticky;left:0;z-index:2;background:var(--surf);width:40px;min-width:40px"></th>`+wd.map(ds=>{const d=new Date(ds+'T00:00:00');const dow=d.getDay();const col=dow===0?'#ef6b6b':dow===6?'#5b9bff':'var(--txt)';return `<th style="min-width:${colW}px;padding:6px 2px;font-size:11px;font-weight:700;color:${col}"><div style="${ds===TODAY?'background:var(--grn);color:#fff;border-radius:7px;padding:2px 0':''}">${WDAY[dow]}</div><div style="font-size:9.5px;font-weight:400;color:var(--txt3);margin-top:1px">${d.getMonth()+1}/${d.getDate()}</div></th>`;}).join('');
+  let rows='';
+  for(let hH=minH; hH<maxH; hH++){
+    let cells='';
+    wd.forEach(ds=>{
+      const es=(byDH[ds+'@'+hH]||[]).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+      cells+=`<td style="border-left:1px solid var(--bdr);border-top:1px solid var(--bdr);vertical-align:top;padding:2px;height:34px">${es.map(e=>`<div onclick="openEvtForm('${e.id}')" style="background:${e.color};color:#fff;border-radius:6px;padding:3px 5px;margin-bottom:2px;font-size:9.5px;line-height:1.2;cursor:pointer"><b>${h((e.start||'').slice(0,5))}</b> ${h(e.title||'')}${e.group?`<div style="font-size:8.5px;opacity:.9">${h(e.group)}</div>`:''}</div>`).join('')}</td>`;
+    });
+    rows+=`<tr><td style="position:sticky;left:0;background:var(--surf);font-size:10px;color:var(--txt3);text-align:right;padding:4px 6px;border-top:1px solid var(--bdr);vertical-align:top;white-space:nowrap">${String(hH).padStart(2,'0')}:00</td>${cells}</tr>`;
+  }
+  return schedToggle()+`
+  <div class="card" style="margin:10px 16px 12px;overflow:hidden">
+    <div class="cal-nav">
+      <button class="btn btn-s btn-sm" onclick="prevW()" style="min-width:40px">‹</button>
+      <div class="cal-month-lbl" style="font-size:15px;letter-spacing:0">${wd[0].slice(5).replace('-','/')} ~ ${wd[6].slice(5).replace('-','/')}</div>
+      <button class="btn btn-s btn-sm" onclick="nextW()" style="min-width:40px">›</button>
+    </div>
+    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
+      <table style="border-collapse:collapse;width:100%;min-width:${40+colW*7}px"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>
+    </div>
+  </div>
+  ${!inWeek.length?`<div class="empty" style="padding:28px 0"><div class="empty-ico">📅</div><div class="empty-txt">이 주 일정이 없습니다</div></div>`:''}
+  <div class="sec" style="padding-top:0;display:flex;justify-content:space-between;align-items:center">
+    <div class="sec-title" style="margin:0">이 주 일정 <span style="font-size:11px;color:var(--txt3);font-weight:400">(${inWeek.length}건)</span></div>
+    <button class="btn btn-s btn-xs" onclick="goToday()">오늘</button>
+  </div>`;
+}
 
 // ── 일정(신청자 명단) 출석 체크 ── 출석 데이터(att[회원][날짜])와 공유
 function markAtt(mid,date,st){
