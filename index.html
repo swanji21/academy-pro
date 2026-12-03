@@ -667,7 +667,7 @@ const CATK    = {'성인':'ad','학생':'st'};
 const TERMS   = ['1'];                  // 월 단위 결제 (선불/2개월 의무 없음)
 const FREQ_STEP = 5;                     // 횟수 할인: 주1회 대비 (주N−1)×5% (주5회 20%)
 const MEMBER_DISC = 30;                  // 교인(교회 등록자) 할인 30% — 정가 대비, 중복 없음
-const APP_VERSION = 'v2026.12.03c';      // 빌드 버전 — 설정 하단 표시(최신 반영 확인용)
+const APP_VERSION = 'v2026.12.03d';      // 빌드 버전 — 설정 하단 표시(최신 반영 확인용)
 const APP_BUILD   = '일반·교인 요금표 분리·주간타임표';
 const FREQS   = [1,2,3,4,5];            // 주 N회
 const WEEKS_PER_MONTH = 4;              // 1달 = 4주 (총 횟수 산정 기준)
@@ -1657,10 +1657,10 @@ function openPriceList(){
     // ── 교인 요금표 (별도) ──
     out+=`<div style="display:flex;align-items:center;gap:11px;border:1.5px solid var(--gold);border-radius:12px;padding:11px 15px;background:linear-gradient(135deg,#fdf3dd,#fffdf8);margin-bottom:4px">
       <div style="font-family:'DM Serif Display',serif;font-size:30px;color:var(--gold2);flex:0 0 auto">⛪ ${MD}%</div>
-      <div style="font-size:11.5px;color:var(--txt2);line-height:1.4"><b style="color:var(--txt)">교인 요금표</b> — 교회 등록자 전용 · 정가에서 <b style="color:var(--txt)">${MD}% 할인</b> · 2개월 등록 시 · 중복 없음</div></div>`;
+      <div style="font-size:11.5px;color:var(--txt2);line-height:1.4"><b style="color:var(--txt)">교인 요금표</b> — 교회 등록자 전용 · 정가에서 <b style="color:var(--txt)">${MD}% 할인</b> · 수강 2개월 등록 시 · 중복 없음</div></div>`;
     memTypes.forEach(t=>{ const p=cfg.pricing[t.name]||{}; out+=typeHdr(t.name);
       (t.unified?['전체']:CATS).forEach(cat=>{ out+=catBadge(t,cat)+memberTable(byCat(t,p,cat)); }); });
-    out+=`<div style="font-size:10px;color:var(--txt3);line-height:1.6;margin-top:12px;border-top:1px solid var(--bdr);padding-top:10px">· 교인가 = 정가 × (1−${MD}%) · 횟수 할인과 중복되지 않습니다 · 2개월 등록 시 적용</div>`;
+    out+=`<div style="font-size:10px;color:var(--txt3);line-height:1.6;margin-top:12px;border-top:1px solid var(--bdr);padding-top:10px">· 교인가 = 정가 × (1−${MD}%) · 횟수 할인과 중복되지 않습니다 · 수강 2개월 등록 시 적용</div>`;
   } else {
     // ── 일반 요금표 (정가 + 횟수 할인가 + 교인 30% 배너) ──
     out+=`<div style="font-size:11.5px;color:var(--txt2);line-height:1.5;margin:0 0 6px"><b style="color:var(--txt)">정가(월, 할인 전)</b>와 <b style="color:var(--blu)">횟수 할인가</b>(주5회 ${FS*4}%↓) 실제 결제가입니다.</div>`;
@@ -1707,9 +1707,9 @@ function plPrintBuild(){
       <p style="font-size:10px;color:#5b6b82;margin:7px 0 0">※ <b style="color:#14223b">그룹레슨</b>은 <b style="color:#16428a">4인 이상 구성 시</b> 개강·진행됩니다.</p>
       <div style="display:flex;align-items:center;gap:12px;border:1.5px solid #f5b133;border-radius:11px;padding:10px 15px;background:#fdf3dd;margin-top:9px">
         <div style="font-family:'DM Serif Display',serif;font-size:24px;color:#e09a22">⛪ ${MD}%</div>
-        <div style="font-size:10.5px;color:#5b6b82;line-height:1.45"><b style="color:#14223b">교인 할인</b> — 교회 등록자는 <b style="color:#14223b">개인·그룹 모두 정가에서 ${MD}% 할인</b> · 2개월 등록 시 적용 · 중복 없음</div></div>
+        <div style="font-size:10.5px;color:#5b6b82;line-height:1.45"><b style="color:#14223b">교인 할인</b> — 교회 등록자는 <b style="color:#14223b">개인·그룹 모두 정가에서 ${MD}% 할인</b> · 수강 2개월 등록 시 적용 · 중복 없음</div></div>
       <div class="duo">${duo}</div>
-      <div class="notes">· 정가 = 1회 단가 × 월 횟수(주×4주) · 횟수 할인 = 주1회 대비 (주−1)×${FS}% · 월 단위 등록(2개월 의무 없음) · 교인 ${MD}%는 정가 대비·2개월 등록 시·중복 없음 · 요금·반 편성은 변경될 수 있으며 자세한 사항은 코치에게 문의해 주세요.</div>
+      <div class="notes">· 정가 = 1회 단가 × 월 횟수(주×4주) · 횟수 할인 = 주1회 대비 (주−1)×${FS}% · 월 단위 등록(2개월 의무 없음) · 교인 ${MD}%는 정가 대비·수강 2개월 등록 시·중복 없음 · 요금·반 편성은 변경될 수 있으며 자세한 사항은 코치에게 문의해 주세요.</div>
       <div class="foot">EZRA FOOTBALL CLUB · THE POWER OF HELP</div>
     </div>
   </div>`;
