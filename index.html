@@ -1691,7 +1691,7 @@ function plPrintBuild(){
     const rows=cats.map(cat=>{
       const byc=t.unified?(p.all||{}):(p[cat]||{});
       const cells=FREQS.map(f=>{const lp=Number(byc['f'+f])||0,d=(f-1)*FS,pay=Math.round(lp*(1-d/100));
-        return `<td class="fee">${lp.toLocaleString()}<small>원/월·정가</small><b>${d?('→ '+pay.toLocaleString()+'원 (−'+d+'%)'):'할인 없음'}</b></td>`;}).join('');
+        return `<td class="fee">${lp.toLocaleString()}<small>원/월·정가</small><b>${d?('→ '+pay.toLocaleString()+'원 (−'+d+'%)'):('→ '+pay.toLocaleString()+'원')}</b></td>`;}).join('');
       return `<tr><td class="cat"><span class="bdg ${(t.unified||cat==='성인')?'a':'s'}">${t.unified?'성인·학생 공통':h(cat)}</span></td>${cells}</tr>`;
     }).join('');
     const en=enName[t.name]||'';
