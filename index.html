@@ -667,6 +667,8 @@ const CATK    = {'성인':'ad','학생':'st'};
 const TERMS   = ['1'];                  // 월 단위 결제 (선불/2개월 의무 없음)
 const FREQ_STEP = 5;                     // 횟수 할인: 주1회 대비 (주N−1)×5% (주5회 20%)
 const MEMBER_DISC = 30;                  // 교인(교회 등록자) 할인 30% — 정가 대비, 중복 없음
+const APP_VERSION = 'v2026.12.03';       // 빌드 버전 — 설정 하단 표시(최신 반영 확인용)
+const APP_BUILD   = '정가·교인30%·주간타임표';
 const FREQS   = [1,2,3,4,5];            // 주 N회
 const WEEKS_PER_MONTH = 4;              // 1달 = 4주 (총 횟수 산정 기준)
 const POS     = ['FW','MF','DF','GK','없음'];
@@ -1612,6 +1614,9 @@ function openSettings(){
     </div>
     <div class="f-actions" style="margin-top:16px">
       <button class="btn btn-s" style="flex:1" onclick="closeSheet()">닫기</button>
+    </div>
+    <div style="text-align:center;font-size:10px;color:var(--txt3);margin-top:14px;letter-spacing:.3px">
+      EZRA FC 아카데미 · <b style="color:var(--txt2)">${APP_VERSION}</b> · ${APP_BUILD}
     </div>
   `);
 }
