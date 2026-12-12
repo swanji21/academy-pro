@@ -1679,15 +1679,19 @@ function setPlView(v){ plView=v; openPriceList(); }
 /* 저장(인쇄)용 — 가격표 PDF와 동일한 브랜드 레이아웃을 설정 요금(cfg)으로 생성 */
 function plPrintBuild(){
   const FS=FREQ_STEP, MD=MEMBER_DISC;
+  const isMem=(plView==='member');
   const mTypes=cfg.ltypes.filter(t=>t.membership), nTypes=cfg.ltypes.filter(t=>!t.membership);
   const enName={'개인레슨':'PRIVATE','그룹레슨':'GROUP','원포인트레슨':'ONE-POINT','대관':'RENTAL'};
   let tables='';
   mTypes.forEach(t=>{
     const p=cfg.pricing[t.name]||{}, cats=t.unified?['전체']:CATS;
-    const head='<th>구분</th>'+FREQS.map(f=>{const d=(f-1)*FS;return `<th>주 ${f}회<em>${d?d+'%↓':'기준'}</em></th>`;}).join('');
+    const head='<th>구분</th>'+FREQS.map(f=>{const d=(f-1)*FS;return `<th>주 ${f}회<em>${isMem?('교인 −'+MD+'%'):(d?d+'%↓':'기준')}</em></th>`;}).join('');
     const rows=cats.map(cat=>{
       const byc=t.unified?(p.all||{}):(p[cat]||{});
-      const cells=FREQS.map(f=>{const lp=Number(byc['f'+f])||0,d=(f-1)*FS,pay=Math.round(lp*(1-d/100));
+      const cells=FREQS.map(f=>{const lp=Number(byc['f'+f])||0;
+        if(isMem){ const mp=Math.round(lp*(1-MD/100));
+          return `<td class="fee"><span style="color:#e09a22;font-weight:800;font-size:13px">${mp.toLocaleString()}</span><small>교인가 · 정가 ${lp.toLocaleString()}</small></td>`; }
+        const d=(f-1)*FS,pay=Math.round(lp*(1-d/100));
         return `<td class="fee">${lp.toLocaleString()}<small>원/월·정가</small><b>${d?('→ '+pay.toLocaleString()+'원 (−'+d+'%)'):''}</b></td>`;}).join('');
       return `<tr><td class="cat"><span class="bdg ${(t.unified||cat==='성인')?'a':'s'}">${t.unified?'성인·학생 공통':h(cat)}</span></td>${cells}</tr>`;
     }).join('');
@@ -1696,14 +1700,21 @@ function plPrintBuild(){
   });
   const duo=nTypes.map(t=>{const once=Number((cfg.pricing[t.name]||{}).once)||0,unit=(t.name==='대관'?'시간당':'1회'),en=enName[t.name]||'';
     return `<div class="mini"><div class="mh"><span class="dd"></span>${en?en+' ':''}<span class="kr">· ${h(t.name)}</span><span class="tg2">${unit}</span></div><div class="once"><div class="big">${once.toLocaleString()}<small>원${t.name==='대관'?' / 시간':''}</small></div><div class="lbl">${t.name==='대관'?'풋살장 1면 대관 · 1시간 기준':'1회 단발 · 등록·할인 없음'}</div></div></div>`;}).join('');
+  const extras = isMem ? '' :
+    `<p style="font-size:10px;color:#5b6b82;margin:7px 0 0">※ <b style="color:#14223b">그룹레슨</b>은 <b style="color:#16428a">4인 이상 구성 시</b> 개강·진행됩니다.</p><div class="duo">${duo}</div>`;
+  const lead = isMem
+    ? `<b style="color:#e09a22">⛪ 교인 요금표</b> — 교회 등록자 전용. 아래 금액은 <b>정가에서 ${MD}% 할인</b>된 <b style="color:#e09a22">교인가</b>입니다(작은 글씨로 정가 표기). 수강 2개월 등록 시 적용 · 다른 할인과 중복 없음.`
+    : `각 칸 <b>큰 금액 = 정가(월, 할인 전)</b>, 아래 <b style="color:#16428a">할인가</b> = 횟수 할인(주1회 대비 (주−1)×${FS}%, 주5회 ${FS*4}%↓) 적용 실제 결제가. 기준 1회 단가: 개인 50,000 · 그룹 성인 30,000 · 학생 20,000원.`;
+  const notes = isMem
+    ? `· 교인가 = 정가 × (1−${MD}%) · 횟수 할인과 중복되지 않습니다 · 수강 2개월 등록 시 적용 · 원포인트·대관은 할인 없음 · 요금·반 편성은 변경될 수 있으며 자세한 사항은 코치에게 문의해 주세요.`
+    : `· 정가 = 1회 단가 × 월 횟수(주×4주) · 횟수 할인 = 주1회 대비 (주−1)×${FS}% · 월 단위 등록(2개월 의무 없음) · 요금·반 편성은 변경될 수 있으며 자세한 사항은 코치에게 문의해 주세요.`;
   return `<div class="pl-sheet">
-    <div class="pl-band"><img class="crest" src="${PL_CREST}" alt="EZRA FC"><div class="bt"><div class="kr">에스라 풋볼 클럽</div><div class="en">EZRA FOOTBALL CLUB</div></div><div class="tag">수강료 안내</div></div>
+    <div class="pl-band"><img class="crest" src="${PL_CREST}" alt="EZRA FC"><div class="bt"><div class="kr">에스라 풋볼 클럽</div><div class="en">EZRA FOOTBALL CLUB</div></div><div class="tag">${isMem?'교인 수강료':'수강료 안내'}</div></div>
     <div class="pl-body">
-      <p class="lead">각 칸 <b>큰 금액 = 정가(월, 할인 전)</b>, 아래 <b style="color:#16428a">할인가</b> = 횟수 할인(주1회 대비 (주−1)×${FS}%, 주5회 ${FS*4}%↓) 적용 실제 결제가. 기준 1회 단가: 개인 50,000 · 그룹 성인 30,000 · 학생 20,000원.</p>
+      <p class="lead">${lead}</p>
       ${tables}
-      <p style="font-size:10px;color:#5b6b82;margin:7px 0 0">※ <b style="color:#14223b">그룹레슨</b>은 <b style="color:#16428a">4인 이상 구성 시</b> 개강·진행됩니다.</p>
-      <div class="duo">${duo}</div>
-      <div class="notes">· 정가 = 1회 단가 × 월 횟수(주×4주) · 횟수 할인 = 주1회 대비 (주−1)×${FS}% · 월 단위 등록(2개월 의무 없음) · 요금·반 편성은 변경될 수 있으며 자세한 사항은 코치에게 문의해 주세요.</div>
+      ${extras}
+      <div class="notes">${notes}</div>
       <div class="foot">EZRA FOOTBALL CLUB · THE POWER OF HELP</div>
     </div>
   </div>`;
