@@ -487,6 +487,13 @@ body{
 #plPrint .pay .k{flex:0 0 66px;font-weight:700;color:var(--grn)}#plPrint .pay .v{flex:1;color:var(--txt2);line-height:1.45}#plPrint .pay .v b{color:var(--txt)}
 #plPrint .notes{font-size:9.5px;color:var(--txt3);line-height:1.55;margin-top:10px;border-top:1px solid var(--bdr);padding-top:8px}
 #plPrint .foot{text-align:center;margin:10px 0 2px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--grn)}
+#plPrint .ttg{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--bdr2);border-radius:9px;overflow:hidden;font-size:10px;table-layout:fixed;margin-top:4px}
+#plPrint .ttg th{background:var(--grn);color:#fff;font-weight:700;font-size:11px;padding:6px 2px;border-bottom:none}
+#plPrint .ttg th.sun{color:#ffd4d4}#plPrint .ttg th.sat{color:#cfe0ff}
+#plPrint .ttg td{border-top:1px solid var(--bdr);border-left:1px solid var(--bdr);padding:2px;vertical-align:top;height:34px}
+#plPrint .ttg td.tlbl{border-left:none;text-align:right;color:var(--txt3);font-size:9px;padding:4px 6px;white-space:nowrap;background:#faf9f7;width:42px}
+#plPrint .ttg .blk{border-radius:5px;color:#fff;padding:3px 5px;margin-bottom:2px;line-height:1.25;font-size:9px}
+#plPrint .ttg .blk b{font-size:9.5px}#plPrint .ttg .blk .c{opacity:.92;font-size:8px;margin-top:1px}
 @media print{
   html,body{position:static !important;height:auto !important;overflow:visible !important;background:#fff !important}
   body>*{display:none !important}
@@ -668,7 +675,7 @@ const TERMS   = ['1'];                  // 월 단위 결제 (선불/2개월 의
 const FREQ_STEP = 5;                     // 횟수 할인: 주1회 대비 (주N−1)×5% (주5회 20%)
 const MEMBER_DISC = 30;                  // 교인(교회 등록자) 할인 30% — 정가 대비, 중복 없음
 const APP_VERSION = 'v2026.12.22';      // 빌드 버전 — 설정 하단 표시(최신 반영 확인용)
-const APP_BUILD   = '고정 주간 시간표 추가';
+const APP_BUILD   = '고정 주간 시간표 추가·프린트';
 const FREQS   = [1,2,3,4,5];            // 주 N회
 const WEEKS_PER_MONTH = 4;              // 1달 = 4주 (총 횟수 산정 기준)
 const POS     = ['FW','MF','DF','GK','없음'];
@@ -1482,7 +1489,10 @@ function vSchedFixed(){
   return schedToggle()+`
   <div class="sec" style="padding-top:12px;display:flex;justify-content:space-between;align-items:center">
     <div class="sec-title" style="margin:0">고정 주간 시간표 <span style="font-size:11px;color:var(--txt3);font-weight:400">(매주 반복 · ${tt.length}개)</span></div>
-    <button class="btn btn-g btn-xs" onclick="openSlotForm('')">+ 수업 추가</button>
+    <div style="display:flex;gap:6px;flex-shrink:0">
+      ${tt.length?`<button class="btn btn-s btn-xs" onclick="printTimetable()">⬇ 프린트</button>`:''}
+      <button class="btn btn-g btn-xs" onclick="openSlotForm('')">+ 수업 추가</button>
+    </div>
   </div>
   <div class="card" style="margin:0 16px 12px;overflow:hidden">
     <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
@@ -1559,6 +1569,35 @@ function saveSlot(id){
   persist(); closeSheet(); renderPage(); toast2('저장되었습니다');
 }
 function delSlot(id){ cfg.timetable=(cfg.timetable||[]).filter(s=>s.id!==id); persist(); renderPage(); toast2('삭제되었습니다','err'); }
+// 고정 시간표 프린트/PDF — 요금표와 동일하게 #plPrint 영역을 사용
+function ttPrintBuild(){
+  const tt=(cfg.timetable||[]).slice();
+  let minH=24,maxH=0;
+  tt.forEach(s=>{ const sh=parseInt(s.start)||0; let eh=parseInt(s.end)||(sh+1); if((parseInt((s.end||'').slice(3))||0)>0) eh+=1; minH=Math.min(minH,sh); maxH=Math.max(maxH,eh); });
+  if(minH>=maxH){ minH=15; maxH=21; }
+  minH=Math.max(6,minH); maxH=Math.min(23,Math.max(maxH,minH+1));
+  const byDH={}; tt.forEach(s=>{ (s.days||[]).forEach(d=>{ const k=d+'@'+(parseInt(s.start)||0); (byDH[k]=byDH[k]||[]).push(s); }); });
+  const head='<th class="tlbl"></th>'+WDAY.map((w,i)=>`<th class="${i===0?'sun':i===6?'sat':''}">${w}</th>`).join('');
+  let rows='';
+  for(let hH=minH; hH<maxH; hH++){
+    let cells='';
+    WDAY.forEach((w,d)=>{
+      const es=(byDH[d+'@'+hH]||[]).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+      cells+=`<td>${es.map(s=>`<div class="blk" style="background:${s.color}"><b>${h((s.start||'').slice(0,5))}</b> ${h(s.title||'')}${s.coach?`<div class="c">${h(s.coach)}</div>`:''}</div>`).join('')}</td>`;
+    });
+    rows+=`<tr><td class="tlbl">${String(hH).padStart(2,'0')}:00</td>${cells}</tr>`;
+  }
+  const n=new Date(), stamp=`${n.getFullYear()}.${String(n.getMonth()+1).padStart(2,'0')}.${String(n.getDate()).padStart(2,'0')}`;
+  return `<div class="pl-sheet">
+    <div class="pl-band"><img class="crest" src="${PL_CREST}" alt="EZRA FC"><div class="bt"><div class="kr">에스라 풋볼 클럽</div><div class="en">EZRA FOOTBALL CLUB</div></div><div class="tag">주간 시간표</div></div>
+    <div class="pl-body">
+      <p class="lead">매주 반복되는 <b>고정 수업 시간표</b>입니다. 수업 사정에 따라 일부 변동될 수 있습니다. · 기준일 ${stamp}</p>
+      <table class="ttg"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>
+      <div class="foot">EZRA FOOTBALL CLUB · THE POWER OF HELP</div>
+    </div>
+  </div>`;
+}
+function printTimetable(){ try{ document.getElementById('plPrint').innerHTML=ttPrintBuild(); }catch(e){} setTimeout(()=>window.print(),30); }
 
 // ── 일정(신청자 명단) 출석 체크 ── 출석 데이터(att[회원][날짜])와 공유
 function markAtt(mid,date,st){
