@@ -667,8 +667,8 @@ const CATK    = {'성인':'ad','학생':'st'};
 const TERMS   = ['1'];                  // 월 단위 결제 (선불/2개월 의무 없음)
 const FREQ_STEP = 5;                     // 횟수 할인: 주1회 대비 (주N−1)×5% (주5회 20%)
 const MEMBER_DISC = 30;                  // 교인(교회 등록자) 할인 30% — 정가 대비, 중복 없음
-const APP_VERSION = 'v2026.12.13';      // 빌드 버전 — 설정 하단 표시(최신 반영 확인용)
-const APP_BUILD   = '일반표 교인배너 제거·교인표 별도';
+const APP_VERSION = 'v2026.12.22';      // 빌드 버전 — 설정 하단 표시(최신 반영 확인용)
+const APP_BUILD   = '고정 주간 시간표 추가';
 const FREQS   = [1,2,3,4,5];            // 주 N회
 const WEEKS_PER_MONTH = 4;              // 1달 = 4주 (총 횟수 산정 기준)
 const POS     = ['FW','MF','DF','GK','없음'];
@@ -691,6 +691,13 @@ const DEFAULT_CONFIG = {
   ],
   groups: ['A반(월수)','B반(화목)','C반(주말)','D반(월수금)','E반(토일)'],
   coaches: ['김코치','박코치','이코치'],
+  timetable: [   // 고정 주간 시간표 (매주 반복, 편집 가능) — days: 0=일 … 6=토
+    {id:'tt1', title:'A반 정규',  group:'A반(월수)',   days:[1,3],   start:'16:00', end:'17:00', coach:'김코치', color:'#16428a'},
+    {id:'tt2', title:'B반 정규',  group:'B반(화목)',   days:[2,4],   start:'17:00', end:'18:00', coach:'박코치', color:'#2a66c9'},
+    {id:'tt3', title:'C반 주말',  group:'C반(주말)',   days:[6,0],   start:'10:00', end:'11:00', coach:'이코치', color:'#e09a22'},
+    {id:'tt4', title:'D반 정규',  group:'D반(월수금)', days:[1,3,5], start:'18:00', end:'19:00', coach:'김코치', color:'#8b5cf6'},
+    {id:'tt5', title:'E반 토일',  group:'E반(토일)',   days:[6,0],   start:'11:00', end:'12:00', coach:'박코치', color:'#1f9d55'}
+  ],
   termDiscount: { '1':0 },          // (미사용) 선불 할인 폐지
   defaultTerm: '1',                 // 월 단위 결제
   pricingModel: 'list2026',         // 요금 모델 버전 — 정가 기준 + 횟수할인 + 교인30%
@@ -749,6 +756,7 @@ function normalizeCfg(){
   if(!Array.isArray(cfg.ltypes) || !cfg.ltypes.length) cfg.ltypes = clone(DEFAULT_CONFIG.ltypes);
   if(!Array.isArray(cfg.groups) || !cfg.groups.length) cfg.groups = DEFAULT_CONFIG.groups.slice();
   if(!Array.isArray(cfg.coaches) || !cfg.coaches.length) cfg.coaches = DEFAULT_CONFIG.coaches.slice();
+  if(!Array.isArray(cfg.timetable)) cfg.timetable = clone(DEFAULT_CONFIG.timetable);
   // 월 결제 + 선불 할인 마이그레이션 — 구버전(1 키 없음)은 신규 기본값(2달 5%·3달 10%, 기본 월결제)으로
   if(!cfg.termDiscount || typeof cfg.termDiscount!=='object' || !('1' in cfg.termDiscount)){
     cfg.termDiscount = clone(DEFAULT_CONFIG.termDiscount);
@@ -1060,7 +1068,7 @@ function renderPage(){
   $('hdrTitle').textContent=TITLES[view];
   $('hdrRight').innerHTML='';
   if(view==='members')   $('hdrRight').innerHTML=`<button class="btn btn-s btn-sm" onclick="openExport()" title="EZRA FM으로 내보내기">📤 FM</button><button class="btn btn-g btn-sm" onclick="openMemberForm()">+ 등록</button>`;
-  if(view==='schedule')  $('hdrRight').innerHTML=`<button class="btn btn-g btn-sm" onclick="openEvtForm()">+ 추가</button>`;
+  if(view==='schedule')  $('hdrRight').innerHTML=schedView==='fixed'?`<button class="btn btn-g btn-sm" onclick="openSlotForm('')">+ 수업</button>`:`<button class="btn btn-g btn-sm" onclick="openEvtForm()">+ 추가</button>`;
   if(view==='payment')   $('hdrRight').innerHTML=`<button class="btn btn-s btn-sm" onclick="openPriceList()" title="요금표 보기">📋 요금표</button><button class="btn btn-s btn-sm" onclick="openSettings()" title="설정">⚙️</button>`;
   const map={dashboard:vDash,members:vMembers,attendance:vAtt,schedule:vSched,payment:vPay};
   $('page').innerHTML=`<div class="fade">${map[view]()}</div>`;
@@ -1328,6 +1336,7 @@ function evStatus(e){
 }
 function vSched(){
   if(schedView==='week') return vSchedWeek();
+  if(schedView==='fixed') return vSchedFixed();
   const ms=`${calY}-${String(calM+1).padStart(2,'0')}`;
   const mEvts=evts.filter(e=>e.date.startsWith(ms)).sort((a,b)=>a.date===b.date?a.start.localeCompare(b.start):a.date.localeCompare(b.date));
   // 날짜별로 묶기
@@ -1405,7 +1414,7 @@ function goToday(){ const t=new Date(); calY=t.getFullYear(); calM=t.getMonth();
 function setSchedView(v){ schedView=v; renderPage(); }
 function schedToggle(){
   const b=(v,l)=>`<button onclick="setSchedView('${v}')" style="border:none;cursor:pointer;font-size:12px;font-weight:700;padding:6px 18px;border-radius:7px;background:${schedView===v?'var(--grn)':'transparent'};color:${schedView===v?'#fff':'var(--txt2)'}">${l}</button>`;
-  return `<div style="display:flex;justify-content:center;padding:12px 16px 0"><div style="display:inline-flex;background:var(--surf2);border:1px solid var(--bdr);border-radius:9px;padding:2px;gap:2px">${b('month','월간')}${b('week','주간 타임표')}</div></div>`;
+  return `<div style="display:flex;justify-content:center;padding:12px 16px 0"><div style="display:inline-flex;background:var(--surf2);border:1px solid var(--bdr);border-radius:9px;padding:2px;gap:2px">${b('month','월간')}${b('week','주간 타임표')}${b('fixed','고정 시간표')}</div></div>`;
 }
 function syncCalToSel(){ const d=new Date((selDate||TODAY)+'T00:00:00'); if(!isNaN(d)){ calY=d.getFullYear(); calM=d.getMonth(); } }
 function prevW(){ selDate=DA(selDate||TODAY,-7); syncCalToSel(); renderPage(); }
@@ -1448,6 +1457,108 @@ function vSchedWeek(){
     <button class="btn btn-s btn-xs" onclick="goToday()">오늘</button>
   </div>`;
 }
+
+// ── 고정 주간 시간표 (매주 반복되는 수업 템플릿 · 편집 가능) ──
+function vSchedFixed(){
+  const tt=cfg.timetable||[];
+  let minH=24,maxH=0;
+  tt.forEach(s=>{ const sh=parseInt(s.start)||0; let eh=parseInt(s.end)||(sh+1); if((parseInt((s.end||'').slice(3))||0)>0) eh+=1; minH=Math.min(minH,sh); maxH=Math.max(maxH,eh); });
+  if(minH>=maxH){ minH=15; maxH=21; }
+  minH=Math.max(6,minH); maxH=Math.min(23,Math.max(maxH,minH+1));
+  const byDH={};
+  tt.forEach(s=>{ (s.days||[]).forEach(dow=>{ const k=dow+'@'+(parseInt(s.start)||0); (byDH[k]=byDH[k]||[]).push(s); }); });
+  const colW=74;
+  const head=`<th style="position:sticky;left:0;z-index:2;background:var(--surf);width:40px;min-width:40px"></th>`+WDAY.map((w,dow)=>{const col=dow===0?'#ef6b6b':dow===6?'#5b9bff':'var(--txt)';return `<th style="min-width:${colW}px;padding:7px 2px;font-size:12px;font-weight:700;color:${col}">${w}</th>`;}).join('');
+  let rows='';
+  for(let hH=minH; hH<maxH; hH++){
+    let cells='';
+    WDAY.forEach((w,dow)=>{
+      const es=(byDH[dow+'@'+hH]||[]).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+      cells+=`<td style="border-left:1px solid var(--bdr);border-top:1px solid var(--bdr);vertical-align:top;padding:2px;height:36px">${es.map(s=>`<div onclick="openSlotForm('${s.id}')" style="background:${s.color};color:#fff;border-radius:6px;padding:3px 5px;margin-bottom:2px;font-size:9.5px;line-height:1.2;cursor:pointer"><b>${h((s.start||'').slice(0,5))}</b> ${h(s.title||'')}${s.coach?`<div style="font-size:8.5px;opacity:.9">${h(s.coach)}</div>`:''}</div>`).join('')}</td>`;
+    });
+    rows+=`<tr><td style="position:sticky;left:0;background:var(--surf);font-size:10px;color:var(--txt3);text-align:right;padding:4px 6px;border-top:1px solid var(--bdr);vertical-align:top;white-space:nowrap">${String(hH).padStart(2,'0')}:00</td>${cells}</tr>`;
+  }
+  const sorted=tt.slice().sort((a,b)=>(a.start||'').localeCompare(b.start||'')||(Math.min(...(a.days||[9]))-Math.min(...(b.days||[9]))));
+  return schedToggle()+`
+  <div class="sec" style="padding-top:12px;display:flex;justify-content:space-between;align-items:center">
+    <div class="sec-title" style="margin:0">고정 주간 시간표 <span style="font-size:11px;color:var(--txt3);font-weight:400">(매주 반복 · ${tt.length}개)</span></div>
+    <button class="btn btn-g btn-xs" onclick="openSlotForm('')">+ 수업 추가</button>
+  </div>
+  <div class="card" style="margin:0 16px 12px;overflow:hidden">
+    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
+      <table style="border-collapse:collapse;width:100%;min-width:${40+colW*7}px"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>
+    </div>
+  </div>
+  ${!tt.length?`<div class="empty" style="padding:28px 0"><div class="empty-ico">🗓️</div><div class="empty-txt">등록된 고정 수업이 없습니다</div><div style="font-size:11px;color:var(--txt3);margin-top:4px">‘+ 수업 추가’로 시작하세요</div></div>`:
+    `<div class="sec" style="padding-top:0">
+      ${sorted.map(s=>`
+      <div class="ev-card" style="border-left-color:${s.color}">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+          <div style="min-width:0">
+            <div style="font-weight:700;font-size:14px;margin-bottom:3px">${h(s.title||'')}</div>
+            <div style="font-size:12px;color:var(--txt2)">🕐 ${h(s.start)}–${h(s.end)} · ${(s.days||[]).slice().sort((a,b)=>a-b).map(d=>WDAY[d]).join('·')}</div>
+            <div style="font-size:11px;color:var(--txt3);margin-top:2px">${h(s.group||'')}${s.coach?' · '+h(s.coach):''}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:5px;flex-shrink:0">
+            <button class="btn btn-s btn-xs" onclick="openSlotForm('${s.id}')">수정</button>
+            <button class="btn btn-d btn-xs" onclick="delSlot('${s.id}')">삭제</button>
+          </div>
+        </div>
+      </div>`).join('')}
+    </div>`}`;
+}
+function openSlotForm(id){
+  const s=id?(cfg.timetable||[]).find(x=>x.id===id):null;
+  const sel=s?.days||[];
+  showSheet(s?'고정 수업 수정':'고정 수업 추가',`
+    <div class="fg"><label class="fl">수업명 *</label>
+      <input class="fi" id="tt_t" value="${h(s?.title||'정규 레슨')}" placeholder="수업명 입력" autocomplete="off"></div>
+    <div class="fg"><label class="fl">반</label>
+      <select class="fi" id="tt_g">${cfg.groups.map(g=>`<option ${(s?.group||cfg.groups[0])===g?'selected':''}>${h(g)}</option>`).join('')}</select></div>
+    <div class="fg"><label class="fl">요일 * <span style="color:var(--txt3);font-weight:400">(여러 요일 선택 가능)</span></label>
+      <div style="display:flex;gap:5px">${WDAY.map((w,i)=>{const on=sel.indexOf(i)>=0;const col=i===0?'#ef6b6b':i===6?'#5b9bff':'var(--grn)';return `<button type="button" id="tt_d${i}" data-on="${on?1:0}" onclick="toggleSlotDay(${i})" style="flex:1;padding:9px 0;border-radius:9px;border:1px solid ${on?col:'var(--bdr)'};background:${on?col+'22':'transparent'};color:${on?col:'var(--txt3)'};font-size:13px;font-weight:700;cursor:pointer">${w}</button>`;}).join('')}</div></div>
+    <div class="frow">
+      <div class="fg"><label class="fl">시작</label><input class="fi" id="tt_s" value="${s?.start||'16:00'}" placeholder="16:00"></div>
+      <div class="fg"><label class="fl">종료</label><input class="fi" id="tt_e" value="${s?.end||'17:00'}" placeholder="17:00"></div>
+    </div>
+    <div class="fg"><label class="fl">코치</label>
+      <select class="fi" id="tt_c">${cfg.coaches.map(c=>`<option ${(s?.coach||cfg.coaches[0])===c?'selected':''}>${c}</option>`).join('')}</select></div>
+    <div class="fg"><label class="fl">색상 <span style="color:var(--txt3);font-weight:400">(맨 끝 🎨 = 직접 선택)</span></label>
+      <div class="evc-wrap">
+        ${ECOLS.map(c=>`<button type="button" class="evc-sw ${(s?.color||ECOLS[0])===c?'on':''}" data-c="${c}" style="background:${c}" onclick="pickEvColor('${c}')"></button>`).join('')}
+        <label class="evc-sw evc-custom ${ECOLS.indexOf(s?.color||ECOLS[0])<0?'on':''}" title="직접 선택">🎨
+          <input type="color" id="ecolCustom" value="${s?.color||ECOLS[0]}" oninput="pickEvColor(this.value)" style="position:absolute;inset:0;opacity:0;cursor:pointer">
+        </label>
+        <input type="hidden" id="ecol" value="${s?.color||ECOLS[0]}">
+      </div>
+    </div>
+    <div class="f-actions">
+      <button class="btn btn-s" style="flex:1" onclick="closeSheet()">취소</button>
+      <button class="btn btn-g" style="flex:2" onclick="saveSlot('${s?.id||''}')">저장</button>
+    </div>
+  `);
+}
+function toggleSlotDay(i){
+  const b=$('tt_d'+i); if(!b) return;
+  const on=b.dataset.on==='1'; b.dataset.on=on?'0':'1';
+  const col=i===0?'#ef6b6b':i===6?'#5b9bff':'var(--grn)';
+  if(on){ b.style.border='1px solid var(--bdr)'; b.style.background='transparent'; b.style.color='var(--txt3)'; }
+  else { b.style.border='1px solid '+col; b.style.background=col+'22'; b.style.color=col; }
+}
+function saveSlot(id){
+  const title=($('tt_t')?.value||'').trim();
+  if(!title){ toast2('수업명을 입력하세요','err'); return; }
+  const days=[]; for(let i=0;i<7;i++){ if($('tt_d'+i)?.dataset.on==='1') days.push(i); }
+  if(!days.length){ toast2('요일을 1개 이상 선택하세요','err'); return; }
+  const rec={ title, group:$('tt_g')?.value||cfg.groups[0], days,
+    start:$('tt_s')?.value||'16:00', end:$('tt_e')?.value||'17:00',
+    coach:$('tt_c')?.value||cfg.coaches[0], color:$('ecol')?.value||ECOLS[0] };
+  if(!Array.isArray(cfg.timetable)) cfg.timetable=[];
+  if(id){ const i=cfg.timetable.findIndex(x=>x.id===id); if(i>-1) cfg.timetable[i]={...cfg.timetable[i],...rec}; }
+  else { rec.id='tt'+Date.now().toString(36); cfg.timetable.push(rec); }
+  persist(); closeSheet(); renderPage(); toast2('저장되었습니다');
+}
+function delSlot(id){ cfg.timetable=(cfg.timetable||[]).filter(s=>s.id!==id); persist(); renderPage(); toast2('삭제되었습니다','err'); }
 
 // ── 일정(신청자 명단) 출석 체크 ── 출석 데이터(att[회원][날짜])와 공유
 function markAtt(mid,date,st){
