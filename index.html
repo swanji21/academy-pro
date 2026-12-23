@@ -673,11 +673,12 @@ const CATS    = ['성인','학생'];                  // 구분 (유소년·청�
 const CATK    = {'성인':'ad','학생':'st'};
 // 요금표 표시용 — 개인레슨/그룹레슨은 '레슨' 생략(데이터 이름은 그대로 유지)
 function ltShort(n){ return (n==='개인레슨'||n==='그룹레슨') ? n.replace('레슨','') : n; }
+const LT_EN = {'개인레슨':'PRIVATE','그룹레슨':'GROUP','원포인트레슨':'ONE-POINT','대관':'RENTAL'};
 const TERMS   = ['1'];                  // 월 단위 결제 (선불/2개월 의무 없음)
 const FREQ_STEP = 5;                     // 횟수 할인: 주1회 대비 (주N−1)×5% (주5회 20%)
 const MEMBER_DISC = 30;                  // 교인(교회 등록자) 할인 30% — 정가 대비, 중복 없음
 const APP_VERSION = 'v2026.12.23';      // 빌드 버전 — 설정 하단 표시(최신 반영 확인용)
-const APP_BUILD   = '요금표 개인·그룹 레슨 표기 간소화';
+const APP_BUILD   = '요금표 개인·그룹 간소화(영어 유지)';
 const FREQS   = [1,2,3,4,5];            // 주 N회
 const WEEKS_PER_MONTH = 4;              // 1달 = 4주 (총 횟수 산정 기준)
 const POS     = ['FW','MF','DF','GK','없음'];
@@ -1780,7 +1781,7 @@ function openPriceList(){
   const FS=FREQ_STEP, MD=MEMBER_DISC;
   const thS='font-size:11px;font-weight:700;color:var(--txt3);padding:7px 8px;border-bottom:1.5px solid var(--bdr2)';
   const tdB='padding:9px 8px;border-bottom:1px solid var(--bdr)';
-  const typeHdr=(name)=>`<div style="display:flex;align-items:center;gap:7px;margin:16px 0 5px"><span style="width:8px;height:8px;border-radius:2px;background:var(--gold);transform:rotate(45deg)"></span><b style="font-size:16px">${h(ltShort(name))}</b></div>`;
+  const typeHdr=(name)=>{const en=LT_EN[name]||'';return `<div style="display:flex;align-items:center;gap:7px;margin:16px 0 5px"><span style="width:8px;height:8px;border-radius:2px;background:var(--gold);transform:rotate(45deg)"></span><b style="font-size:16px">${en?`<span style="font-family:'DM Mono',monospace;font-size:12px;letter-spacing:1.5px;color:var(--gold2);margin-right:7px">${en}</span>`:''}${h(ltShort(name))}</b></div>`;};
   const catBadge=(t,cat)=>`<div style="margin:10px 0 4px"><span style="display:inline-block;padding:4px 13px;border-radius:999px;font-size:12px;font-weight:700;background:${(t.unified||cat==='성인')?'var(--grn)':'var(--blu)'};color:#fff">${t.unified?'성인·학생 공통':h(cat)}</span>${(!t.unified&&cat==='학생')?`<span style="margin-left:7px;font-size:11px;font-weight:600;color:var(--txt3)">※ 키즈 포함</span>`:''}</div>`;
   const byCat=(t,p,cat)=>t.unified?(p.all||{}):(p[cat]||{});
   function normalTable(byc){
