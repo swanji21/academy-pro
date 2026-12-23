@@ -671,11 +671,13 @@ body{
 /* ─── Constants ────────────────────────────────────────────────────────────── */
 const CATS    = ['성인','학생'];                  // 구분 (유소년·청소년 → 학생 통합)
 const CATK    = {'성인':'ad','학생':'st'};
+// 요금표 표시용 — 개인레슨/그룹레슨은 '레슨' 생략(데이터 이름은 그대로 유지)
+function ltShort(n){ return (n==='개인레슨'||n==='그룹레슨') ? n.replace('레슨','') : n; }
 const TERMS   = ['1'];                  // 월 단위 결제 (선불/2개월 의무 없음)
 const FREQ_STEP = 5;                     // 횟수 할인: 주1회 대비 (주N−1)×5% (주5회 20%)
 const MEMBER_DISC = 30;                  // 교인(교회 등록자) 할인 30% — 정가 대비, 중복 없음
 const APP_VERSION = 'v2026.12.23';      // 빌드 버전 — 설정 하단 표시(최신 반영 확인용)
-const APP_BUILD   = '학생란 키즈 포함 문구';
+const APP_BUILD   = '요금표 개인·그룹 레슨 표기 간소화';
 const FREQS   = [1,2,3,4,5];            // 주 N회
 const WEEKS_PER_MONTH = 4;              // 1달 = 4주 (총 횟수 산정 기준)
 const POS     = ['FW','MF','DF','GK','없음'];
@@ -1778,7 +1780,7 @@ function openPriceList(){
   const FS=FREQ_STEP, MD=MEMBER_DISC;
   const thS='font-size:11px;font-weight:700;color:var(--txt3);padding:7px 8px;border-bottom:1.5px solid var(--bdr2)';
   const tdB='padding:9px 8px;border-bottom:1px solid var(--bdr)';
-  const typeHdr=(name)=>`<div style="display:flex;align-items:center;gap:7px;margin:16px 0 5px"><span style="width:8px;height:8px;border-radius:2px;background:var(--gold);transform:rotate(45deg)"></span><b style="font-size:16px">${h(name)}</b></div>`;
+  const typeHdr=(name)=>`<div style="display:flex;align-items:center;gap:7px;margin:16px 0 5px"><span style="width:8px;height:8px;border-radius:2px;background:var(--gold);transform:rotate(45deg)"></span><b style="font-size:16px">${h(ltShort(name))}</b></div>`;
   const catBadge=(t,cat)=>`<div style="margin:10px 0 4px"><span style="display:inline-block;padding:4px 13px;border-radius:999px;font-size:12px;font-weight:700;background:${(t.unified||cat==='성인')?'var(--grn)':'var(--blu)'};color:#fff">${t.unified?'성인·학생 공통':h(cat)}</span>${(!t.unified&&cat==='학생')?`<span style="margin-left:7px;font-size:11px;font-weight:600;color:var(--txt3)">※ 키즈 포함</span>`:''}</div>`;
   const byCat=(t,p,cat)=>t.unified?(p.all||{}):(p[cat]||{});
   function normalTable(byc){
@@ -1846,12 +1848,12 @@ function plPrintBuild(){
       return `<tr><td class="cat"><span class="bdg ${(t.unified||cat==='성인')?'a':'s'}">${t.unified?'성인·학생 공통':h(cat)}</span>${(!t.unified&&cat==='학생')?`<small style="display:block;font-size:8px;color:#8a8a8a;margin-top:2px;font-weight:600">※ 키즈 포함</small>`:''}</td>${cells}</tr>`;
     }).join('');
     const en=enName[t.name]||'';
-    tables+=`<h3><span class="dd"></span>${en?en+' ':''}<span class="kr">· ${h(t.name)}</span></h3><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+    tables+=`<h3><span class="dd"></span>${en?en+' ':''}<span class="kr">· ${h(ltShort(t.name))}</span></h3><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`;
   });
   const duo=nTypes.map(t=>{const once=Number((cfg.pricing[t.name]||{}).once)||0,unit=(t.name==='대관'?'시간당':'1회'),en=enName[t.name]||'';
     return `<div class="mini"><div class="mh"><span class="dd"></span>${en?en+' ':''}<span class="kr">· ${h(t.name)}</span><span class="tg2">${unit}</span></div><div class="once"><div class="big">${once.toLocaleString()}<small>원${t.name==='대관'?' / 시간':''}</small></div><div class="lbl">${t.name==='대관'?'풋살장 1면 대관 · 1시간 기준':'1회 단발 · 등록·할인 없음'}</div></div></div>`;}).join('');
   const extras = isMem ? '' :
-    `<p style="font-size:10px;color:#5b6b82;margin:7px 0 0">※ <b style="color:#14223b">그룹레슨</b>은 <b style="color:#16428a">4인 이상 구성 시</b> 개강·진행됩니다.</p><div class="duo">${duo}</div>`;
+    `<p style="font-size:10px;color:#5b6b82;margin:7px 0 0">※ <b style="color:#14223b">그룹</b>은 <b style="color:#16428a">4인 이상 구성 시</b> 개강·진행됩니다.</p><div class="duo">${duo}</div>`;
   const lead = isMem
     ? `<b style="color:#e09a22">⛪ 교인 요금표</b> — 교회 등록자 전용. 아래 금액은 <b>정가에서 ${MD}% 할인</b>된 <b style="color:#e09a22">교인가</b>입니다(작은 글씨로 정가 표기). 수강 2개월 등록 시 적용 · 다른 할인과 중복 없음.`
     : `각 칸 <b>큰 금액 = 정가(월, 할인 전)</b>, 아래 <b style="color:#16428a">할인가</b> = 횟수 할인(주1회 대비 (주−1)×${FS}%, 주5회 ${FS*4}%↓) 적용 실제 결제가. 기준 1회 단가: 개인 50,000 · 그룹 성인 30,000 · 학생 20,000원.`;
