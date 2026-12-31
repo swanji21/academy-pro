@@ -449,6 +449,8 @@ body{
 .sheet.open{transform:translateY(0)}
 /* 요금표 저장(인쇄) — 브랜드 PDF 디자인으로 출력하는 전용 블록 */
 #plPrint{display:none}
+/* PDF 파일 생성 중: 화면 밖에서 A4 폭으로 렌더링 */
+#plPrint.cap{display:block;position:fixed;left:-10000px;top:0;width:740px;background:#fff}
 #plPrint .pl-sheet{font-family:'Noto Sans KR',sans-serif;color:var(--txt);background:#fff}
 #plPrint .pl-band{background:var(--grn);color:#fff;padding:12px 24px;border-bottom:3px solid var(--gold);display:flex;align-items:center;gap:13px}
 #plPrint .pl-band .crest{width:42px;height:42px;border-radius:50%;background:#fff;flex:0 0 auto}
@@ -1600,7 +1602,7 @@ function ttPrintBuild(){
     </div>
   </div>`;
 }
-function printTimetable(){ try{ document.getElementById('plPrint').innerHTML=ttPrintBuild(); }catch(e){} setTimeout(()=>window.print(),30); }
+function printTimetable(){ if(isMobile){ savePdf(ttPrintBuild(),'에스라풋볼클럽_주간시간표'); return; } try{ document.getElementById('plPrint').innerHTML=ttPrintBuild(); }catch(e){} setTimeout(()=>window.print(),30); }
 
 // ── 일정(신청자 명단) 출석 체크 ── 출석 데이터(att[회원][날짜])와 공유
 function markAtt(mid,date,st){
@@ -1827,6 +1829,7 @@ function openPriceList(){
   out+=`</div>`;
   out+=`<div class="f-actions pl-noprint" style="margin-top:14px"><button class="btn btn-s" style="flex:1" onclick="closeSheet()">닫기</button><button class="btn btn-g" style="flex:1" onclick="savePL()">⬇ PDF 저장</button></div>`;
   showSheet('요금표', out);
+  loadPdfLibs().catch(()=>{});   // 저장 버튼을 누르기 전에 미리 로드
 }
 function setPlView(v){ plView=v; openPriceList(); }
 /* 저장(인쇄)용 — 가격표 PDF와 동일한 브랜드 레이아웃을 설정 요금(cfg)으로 생성 */
@@ -1872,7 +1875,62 @@ function plPrintBuild(){
     </div>
   </div>`;
 }
-function savePL(){ try{ document.getElementById('plPrint').innerHTML=plPrintBuild(); }catch(e){} setTimeout(()=>window.print(),30); }
+function savePL(){ savePdf(plPrintBuild(), plView==='member'?'에스라풋볼클럽_교인요금표':'에스라풋볼클럽_요금표'); }
+
+/* ─── PDF 파일 저장 ──────────────────────────────────────────────────────────
+   아이폰 홈 화면 앱에서는 window.print()가 동작하지 않을 수 있어 PDF 파일을 직접 만든다.
+   휴대폰: 공유 시트(파일에 저장·카카오톡 등) / PC: 다운로드. 생성 실패 시 인쇄창으로 대체. */
+const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
+  || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints>1);   // iPadOS
+let pdfFile=null, pdfBusy=false;
+const _libs={};
+function loadLib(src){
+  return _libs[src] || (_libs[src]=new Promise((ok,no)=>{
+    const s=document.createElement('script'); s.src=src; s.onload=ok;
+    s.onerror=()=>{ delete _libs[src]; s.remove(); no(new Error('load failed: '+src)); };
+    document.head.appendChild(s);
+  }));
+}
+function loadPdfLibs(){ return Promise.all([loadLib('vendor/html2canvas.min.js'),loadLib('vendor/jspdf.umd.min.js')]); }
+async function makePdf(name){
+  await loadPdfLibs();
+  const el=$('plPrint');
+  el.classList.add('cap');
+  try{
+    if(document.fonts) await document.fonts.ready;
+    const cv=await html2canvas(el,{scale:2.5,backgroundColor:'#ffffff',logging:false,windowWidth:1024});
+    const doc=new jspdf.jsPDF({unit:'mm',format:'a4',compress:true});
+    const k=Math.min(194/cv.width, 281/cv.height);        // A4, 여백 8mm, 한 장에 맞춤
+    const w=cv.width*k, ht=cv.height*k;
+    doc.addImage(cv.toDataURL('image/jpeg',.95),'JPEG',(210-w)/2,8,w,ht);
+    return new File([doc.output('blob')], name+'.pdf', {type:'application/pdf'});
+  } finally { el.classList.remove('cap'); }
+}
+async function savePdf(html,name){
+  if(pdfBusy) return;
+  pdfBusy=true;
+  $('plPrint').innerHTML=html;
+  toast2('PDF 만드는 중…');
+  try{ pdfFile=await makePdf(name); }
+  catch(e){ console.warn('[pdf] failed, falling back to print', e); window.print(); return; }
+  finally{ pdfBusy=false; }
+  if(isMobile && navigator.canShare && navigator.canShare({files:[pdfFile]})) sharePdf();
+  else downloadPdf();
+}
+function sharePdf(){
+  navigator.share({files:[pdfFile]}).catch(e=>{
+    if(e.name==='AbortError') return;                      // 사용자가 공유 취소
+    // 생성에 시간이 걸려 탭 권한이 만료된 경우 → 한 번 더 누르도록 안내
+    showSheet('PDF 준비 완료',`<p style="font-size:13px;color:var(--txt2);line-height:1.6;margin-bottom:14px">아래 버튼을 누른 뒤 <b>파일에 저장</b> 또는 보낼 앱을 선택하세요.</p>
+      <button class="btn btn-g" style="width:100%" onclick="sharePdf()">📤 저장 · 공유하기</button>
+      <button class="btn btn-s" style="width:100%;margin-top:8px" onclick="downloadPdf()">⬇ 바로 다운로드</button>`);
+  });
+}
+function downloadPdf(){
+  const u=URL.createObjectURL(pdfFile), a=document.createElement('a');
+  a.href=u; a.download=pdfFile.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(u),60000);
+}
 
 /* 수강 목록(유형) 편집 */
 let _et=null;
