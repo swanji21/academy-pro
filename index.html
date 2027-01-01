@@ -342,11 +342,11 @@ body{
   padding:12px 16px;border-bottom:1px solid var(--bdr);
 }
 .cal-month-lbl{font-family:'DM Serif Display',sans-serif;font-size:20px;letter-spacing:0;white-space:nowrap}
-.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:8px 8px 6px}
-.cal-wday{text-align:center;font-size:9px;color:var(--txt3);padding:5px 0;font-weight:700;letter-spacing:.5px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;padding:6px 4px}
+.cal-wday{text-align:center;font-size:12px;color:var(--txt3);padding:5px 0;font-weight:700;letter-spacing:.5px}
 .cal-day{
-  min-height:58px;display:flex;flex-direction:column;align-items:stretch;
-  justify-content:flex-start;border-radius:7px;cursor:pointer;
+  min-height:96px;display:flex;flex-direction:column;align-items:stretch;
+  justify-content:flex-start;border-top:1px solid var(--bdr);cursor:pointer;
   -webkit-tap-highlight-color:transparent;
   transition:background .1s;
   padding:3px 2px;overflow:hidden;
@@ -354,16 +354,36 @@ body{
 .cal-day:active{background:var(--surf2)}
 .cal-day.is-today{background:rgba(245,177,51,.16)}
 .cal-day.is-sel{background:rgba(22,66,138,.12);box-shadow:inset 0 0 0 1px rgba(22,66,138,.35)}
-.cal-dn{font-size:11px;font-weight:500;line-height:1;margin-bottom:2px;text-align:center;flex-shrink:0}
+.cal-dn{font-size:14px;font-weight:600;line-height:1;margin:2px 0 4px;text-align:center;flex-shrink:0}
 .cal-day.is-today .cal-dn{color:var(--grn);font-weight:700}
 .cal-day.is-sel .cal-dn{color:var(--grn)}
 /* 달력 칸 안의 레슨 칩 */
 .cal-ev{
-  font-size:8px;line-height:1.25;font-weight:600;color:#fff;
-  padding:1px 3px;border-radius:3px;margin-bottom:2px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;
+  font-size:10px;line-height:1.25;font-weight:600;color:#fff;
+  padding:2px 3px;border-radius:4px;margin-bottom:2px;flex-shrink:0;
+  overflow:hidden;text-align:left;
 }
-.cal-more{font-size:8px;color:var(--txt3);text-align:center;font-weight:700}
+.cal-ev span{display:block;white-space:nowrap;overflow:hidden;text-overflow:clip}
+/* ── 시간표 (주간·고정·인쇄 공통) ── */
+.tg{display:flex;min-width:100%;width:max-content}
+.tg-axis{position:sticky;left:0;z-index:3;width:46px;flex:0 0 46px;background:var(--surf);border-right:1px solid var(--bdr2)}
+.tg-col{flex:1 0 auto;border-right:1px solid var(--bdr)}
+.tg-col:last-child{border-right:none}
+.tg-hd{height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;font-weight:800;line-height:1.15;border-bottom:1px solid var(--bdr2)}
+.tg-hd small{font-size:11px;font-weight:500;color:var(--txt3)}
+.tg-col.today .tg-hd{background:var(--grn);color:#fff !important}
+.tg-col.today .tg-hd small{color:#fff}
+.tg-col.today .tg-bd{background:rgba(245,177,51,.1)}
+.tg-bd{position:relative}
+.tg-ln{position:absolute;left:0;right:0;border-top:1px solid var(--bdr)}
+.tg-hr{position:absolute;right:6px;font-size:12px;font-weight:600;color:var(--txt2)}
+.tg-ev{position:absolute;border-radius:8px;color:#fff;padding:6px 7px;overflow:hidden;line-height:1.25;cursor:pointer;box-shadow:0 1px 3px rgba(20,34,59,.25)}
+.tg-ev .t{font-size:11px;font-weight:600}
+.tg-ev .t span{display:inline-block}
+.tg-ev .n{font-size:14px;font-weight:800;word-break:keep-all;overflow-wrap:anywhere}
+.tg-ev .c{font-size:11px;opacity:.95}
+.tt-note{margin:0 16px 12px;padding:10px 13px;border-radius:10px;border:1px solid rgba(245,177,51,.6);background:#fff8e8;color:var(--txt);font-size:12.5px;font-weight:600;line-height:1.5}
+.cal-more{font-size:10px;color:var(--txt3);text-align:center;font-weight:700}
 /* 달력 아래 날짜별 헤더 */
 .agenda-day{
   display:flex;align-items:center;gap:8px;margin:14px 0 8px;
@@ -489,13 +509,11 @@ body{
 #plPrint .pay .k{flex:0 0 66px;font-weight:700;color:var(--grn)}#plPrint .pay .v{flex:1;color:var(--txt2);line-height:1.45}#plPrint .pay .v b{color:var(--txt)}
 #plPrint .notes{font-size:9.5px;color:var(--txt3);line-height:1.55;margin-top:10px;border-top:1px solid var(--bdr);padding-top:8px}
 #plPrint .foot{text-align:center;margin:10px 0 2px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--grn)}
-#plPrint .ttg{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--bdr2);border-radius:9px;overflow:hidden;font-size:10px;table-layout:fixed;margin-top:4px}
-#plPrint .ttg th{background:var(--grn);color:#fff;font-weight:700;font-size:11px;padding:6px 2px;border-bottom:none}
-#plPrint .ttg th.sun{color:#ffd4d4}#plPrint .ttg th.sat{color:#cfe0ff}
-#plPrint .ttg td{border-top:1px solid var(--bdr);border-left:1px solid var(--bdr);padding:2px;vertical-align:top;height:34px}
-#plPrint .ttg td.tlbl{border-left:none;text-align:right;color:var(--txt3);font-size:9px;padding:4px 6px;white-space:nowrap;background:#faf9f7;width:42px}
-#plPrint .ttg .blk{border-radius:5px;color:#fff;padding:3px 5px;margin-bottom:2px;line-height:1.25;font-size:9px}
-#plPrint .ttg .blk b{font-size:9.5px}#plPrint .ttg .blk .c{opacity:.92;font-size:8px;margin-top:1px}
+#plPrint .tgp{border:1px solid var(--bdr2);border-radius:9px;overflow:hidden}
+#plPrint .tg{width:100%}
+#plPrint .tg-col{min-width:0 !important;flex-shrink:1}
+#plPrint .tg-ev{box-shadow:none}
+#plPrint .tt-note{margin:12px 0 0}
 @media print{
   html,body{position:static !important;height:auto !important;overflow:visible !important;background:#fff !important}
   body>*{display:none !important}
@@ -679,8 +697,8 @@ const LT_EN = {'개인레슨':'PRIVATE','그룹레슨':'GROUP','원포인트레�
 const TERMS   = ['1'];                  // 월 단위 결제 (선불/2개월 의무 없음)
 const FREQ_STEP = 5;                     // 횟수 할인: 주1회 대비 (주N−1)×5% (주5회 20%)
 const MEMBER_DISC = 30;                  // 교인(교회 등록자) 할인 30% — 정가 대비, 중복 없음
-const APP_VERSION = 'v2026.12.23';      // 빌드 버전 — 설정 하단 표시(최신 반영 확인용)
-const APP_BUILD   = '요금표 개인·그룹 간소화(영어 유지)';
+const APP_VERSION = 'v2027.01.01';      // 빌드 버전 — 설정 하단 표시(최신 반영 확인용)
+const APP_BUILD   = '시간표 칸 확대 · 시간 변동 안내';
 const FREQS   = [1,2,3,4,5];            // 주 N회
 const WEEKS_PER_MONTH = 4;              // 1달 = 4주 (총 횟수 산정 기준)
 const POS     = ['FW','MF','DF','GK','없음'];
@@ -1085,6 +1103,7 @@ function renderPage(){
   const map={dashboard:vDash,members:vMembers,attendance:vAtt,schedule:vSched,payment:vPay};
   $('page').innerHTML=`<div class="fade">${map[view]()}</div>`;
   if(view==='members') bindMemberEvents();
+  if(view==='schedule') restoreTtScroll();
 }
 
 /* ─── Dashboard ──────────────────────────────────────────────────────────────── */
@@ -1374,13 +1393,14 @@ function vSched(){
           const st=evStatus(e);
           const dim=st&&st.label!=='개강 확정' ? 'opacity:.55;' : '';
           const mark=st?(st.label==='개강 확정'?'✓ ':st.label==='마감'?'✕ ':'‥'):'';
-          return`<div class="cal-ev" style="background:${e.color};${dim}" onclick="event.stopPropagation();openEvtForm('${e.id}')" title="${h(e.start)} ${h(e.title)}${st?' · '+st.label+' '+st.txt:''}">${mark}${h(e.start.slice(0,5))} ${h(e.title)}</div>`;
+          return`<div class="cal-ev" style="background:${e.color};${dim}" onclick="event.stopPropagation();openEvtForm('${e.id}')" title="${h(e.start)} ${h(e.title)}${st?' · '+st.label+' '+st.txt:''}"><span>${mark}${h(e.start.slice(0,5))}</span><span>${h(e.title)}</span></div>`;
         }).join('')}
         ${de.length>3?`<div class="cal-more">+${de.length-3}</div>`:''}
       </div>`;
     }).join('')}
   </div>
 </div>
+${TT_NOTE_HTML}
 <div class="sec" style="padding-top:0">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
     <div class="sec-title" style="margin:0">이 달 전체 일정 <span style="font-size:11px;color:var(--txt3);font-weight:400">(${mEvts.length}건)</span></div>
@@ -1432,26 +1452,54 @@ function syncCalToSel(){ const d=new Date((selDate||TODAY)+'T00:00:00'); if(!isN
 function prevW(){ selDate=DA(selDate||TODAY,-7); syncCalToSel(); renderPage(); }
 function nextW(){ selDate=DA(selDate||TODAY, 7); syncCalToSel(); renderPage(); }
 function weekDates(iso){ const d=new Date((iso||TODAY)+'T00:00:00'); const sun=DA(iso||TODAY,-d.getDay()); return Array.from({length:7},(_,i)=>DA(sun,i)); }
+const TT_NOTE='수업 시간은 사정에 따라 변동될 수 있습니다.';
+const TT_NOTE_HTML=`<div class="tt-note">⏰ ${TT_NOTE}</div>`;
+// ── 시간표 그리드 (주간·고정·인쇄 공통) ──
+// cols: [{label, sub, color, today}]  items: [{col, start, end, title, sub, color, click}]
+// 수업 길이만큼 칸을 채우고, 수업이 없는 시간대는 낮게 줄인다. 겹치는 수업은 나란히 배치.
+function timeGrid(cols, items, {hourH=84, gapH=34, colW=84}={}){
+  const mins=t=>{ const [a,b]=String(t||'').split(':'); return (parseInt(a)||0)*60+(parseInt(b)||0); };
+  const its=items.map(e=>{ const s=Math.min(mins(e.start),1410); let n=mins(e.end); if(n<=s) n=s+60; return {...e,s,n:Math.min(n,1440)}; });
+  const h0=its.length?Math.floor(Math.min(...its.map(e=>e.s))/60):15;
+  const h1=its.length?Math.ceil(Math.max(...its.map(e=>e.n))/60):21;
+  const top=[0];
+  for(let x=h0;x<h1;x++) top.push(top[x-h0]+(its.some(e=>e.s<(x+1)*60&&e.n>x*60)?hourH:gapH));
+  const y=m=>{ const x=Math.min(Math.floor(m/60),h1-1)-h0; return top[x]+(top[x+1]-top[x])*(m-(x+h0)*60)/60; };
+  const H=top[h1-h0], lines=top.slice(1,-1).map(t=>`<div class="tg-ln" style="top:${t}px"></div>`).join('');
+  const body=cols.map((c,ci)=>{
+    const es=its.filter(e=>e.col===ci).sort((a,b)=>a.s-b.s||b.n-a.n);
+    let group=[], end=-1, maxL=1;
+    const close=()=>{ const n=Math.max(0,...group.map(e=>e.lane))+1; group.forEach(e=>e.lanes=n); maxL=Math.max(maxL,n); group=[]; };
+    es.forEach(e=>{
+      if(group.length && e.s>=end){ close(); end=-1; }
+      let l=0; while(group.some(g=>g.lane===l&&g.n>e.s)) l++;
+      e.lane=l; group.push(e); end=Math.max(end,e.n);
+    });
+    if(group.length) close();
+    return `<div class="tg-col ${c.today?'today':''}" style="min-width:${colW*maxL}px;flex-basis:${colW*maxL}px">
+      <div class="tg-hd" style="color:${c.color}">${c.label}${c.sub?`<small>${c.sub}</small>`:''}</div>
+      <div class="tg-bd" style="height:${H}px">${lines}${es.map(e=>`<div class="tg-ev" ${e.click?`onclick="${e.click}"`:''} style="top:${y(e.s)+2}px;height:${Math.max(y(e.n)-y(e.s)-4,22)}px;left:calc(${e.lane/e.lanes*100}% + 2px);width:calc(${100/e.lanes}% - 4px);background:${e.color}"><div class="t"><span>${h((e.start||'').slice(0,5))}${e.end?'–':''}</span><wbr><span>${h((e.end||'').slice(0,5))}</span></div><div class="n">${h(e.title||'')}</div>${e.sub?`<div class="c">${h(e.sub)}</div>`:''}</div>`).join('')}</div></div>`;
+  }).join('');
+  const hrs=top.slice(0,-1).map((t,i)=>`<div class="tg-hr" style="top:${t+3}px">${h0+i}시</div>`).join('');
+  return `<div class="tg"><div class="tg-axis"><div class="tg-hd"></div><div class="tg-bd" style="height:${H}px">${lines}${hrs}</div></div>${body}</div>`;
+}
+const dowColor=d=>d===0?'#ef6b6b':d===6?'#5b9bff':'var(--txt)';
+const fixedItems=click=>(cfg.timetable||[]).flatMap(s=>(s.days||[]).map(d=>({col:d,start:s.start,end:s.end,title:s.title,sub:s.coach,color:s.color,click:click?`openSlotForm('${s.id}')`:''})));
+const todayDow=()=>new Date(TODAY+'T00:00:00').getDay();
+// 가로 스크롤 위치: 처음엔 오늘 요일로, 이후엔 사용자가 보던 위치 유지
+const ttScroll={};
+function restoreTtScroll(){
+  const box=$('ttBox'); if(!box) return;
+  const t=box.querySelector('.tg-col.today');
+  box.scrollLeft = ttScroll[schedView] ?? (t ? t.offsetLeft-46 : 0);
+  box.onscroll=()=>{ ttScroll[schedView]=box.scrollLeft; };
+}
 // ── 주간 타임 일정표 (요일 × 시간 그리드) ──
 function vSchedWeek(){
   const wd=weekDates(selDate||TODAY);
   const inWeek=evts.filter(e=>wd.indexOf(e.date)>=0);
-  let minH=24,maxH=0;
-  inWeek.forEach(e=>{ const sh=parseInt(e.start)||0; let eh=parseInt(e.end)||(sh+1); if((parseInt((e.end||'').slice(3))||0)>0) eh+=1; minH=Math.min(minH,sh); maxH=Math.max(maxH,eh); });
-  if(minH>=maxH){ minH=10; maxH=22; }
-  minH=Math.max(6,minH); maxH=Math.min(23,Math.max(maxH,minH+1));
-  const byDH={}; inWeek.forEach(e=>{ const k=e.date+'@'+(parseInt(e.start)||0); (byDH[k]=byDH[k]||[]).push(e); });
-  const colW=74;
-  const head=`<th style="position:sticky;left:0;z-index:2;background:var(--surf);width:40px;min-width:40px"></th>`+wd.map(ds=>{const d=new Date(ds+'T00:00:00');const dow=d.getDay();const col=dow===0?'#ef6b6b':dow===6?'#5b9bff':'var(--txt)';return `<th style="min-width:${colW}px;padding:6px 2px;font-size:11px;font-weight:700;color:${col}"><div style="${ds===TODAY?'background:var(--grn);color:#fff;border-radius:7px;padding:2px 0':''}">${WDAY[dow]}</div><div style="font-size:9.5px;font-weight:400;color:var(--txt3);margin-top:1px">${d.getMonth()+1}/${d.getDate()}</div></th>`;}).join('');
-  let rows='';
-  for(let hH=minH; hH<maxH; hH++){
-    let cells='';
-    wd.forEach(ds=>{
-      const es=(byDH[ds+'@'+hH]||[]).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
-      cells+=`<td style="border-left:1px solid var(--bdr);border-top:1px solid var(--bdr);vertical-align:top;padding:2px;height:34px">${es.map(e=>`<div onclick="openEvtForm('${e.id}')" style="background:${e.color};color:#fff;border-radius:6px;padding:3px 5px;margin-bottom:2px;font-size:9.5px;line-height:1.2;cursor:pointer"><b>${h((e.start||'').slice(0,5))}</b> ${h(e.title||'')}${e.group?`<div style="font-size:8.5px;opacity:.9">${h(e.group)}</div>`:''}</div>`).join('')}</td>`;
-    });
-    rows+=`<tr><td style="position:sticky;left:0;background:var(--surf);font-size:10px;color:var(--txt3);text-align:right;padding:4px 6px;border-top:1px solid var(--bdr);vertical-align:top;white-space:nowrap">${String(hH).padStart(2,'0')}:00</td>${cells}</tr>`;
-  }
+  const cols=wd.map(ds=>{ const d=new Date(ds+'T00:00:00'); return {label:WDAY[d.getDay()],sub:`${d.getMonth()+1}/${d.getDate()}`,color:dowColor(d.getDay()),today:ds===TODAY}; });
+  const grid=timeGrid(cols,inWeek.map(e=>({col:wd.indexOf(e.date),start:e.start,end:e.end,title:e.title,sub:e.group,color:e.color,click:`openEvtForm('${e.id}')`})));
   return schedToggle()+`
   <div class="card" style="margin:10px 16px 12px;overflow:hidden">
     <div class="cal-nav">
@@ -1459,10 +1507,9 @@ function vSchedWeek(){
       <div class="cal-month-lbl" style="font-size:15px;letter-spacing:0">${wd[0].slice(5).replace('-','/')} ~ ${wd[6].slice(5).replace('-','/')}</div>
       <button class="btn btn-s btn-sm" onclick="nextW()" style="min-width:40px">›</button>
     </div>
-    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
-      <table style="border-collapse:collapse;width:100%;min-width:${40+colW*7}px"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>
-    </div>
+    <div id="ttBox" style="position:relative;overflow-x:auto;-webkit-overflow-scrolling:touch">${grid}</div>
   </div>
+  ${TT_NOTE_HTML}
   ${!inWeek.length?`<div class="empty" style="padding:28px 0"><div class="empty-ico">📅</div><div class="empty-txt">이 주 일정이 없습니다</div></div>`:''}
   <div class="sec" style="padding-top:0;display:flex;justify-content:space-between;align-items:center">
     <div class="sec-title" style="margin:0">이 주 일정 <span style="font-size:11px;color:var(--txt3);font-weight:400">(${inWeek.length}건)</span></div>
@@ -1473,23 +1520,7 @@ function vSchedWeek(){
 // ── 고정 주간 시간표 (매주 반복되는 수업 템플릿 · 편집 가능) ──
 function vSchedFixed(){
   const tt=cfg.timetable||[];
-  let minH=24,maxH=0;
-  tt.forEach(s=>{ const sh=parseInt(s.start)||0; let eh=parseInt(s.end)||(sh+1); if((parseInt((s.end||'').slice(3))||0)>0) eh+=1; minH=Math.min(minH,sh); maxH=Math.max(maxH,eh); });
-  if(minH>=maxH){ minH=15; maxH=21; }
-  minH=Math.max(6,minH); maxH=Math.min(23,Math.max(maxH,minH+1));
-  const byDH={};
-  tt.forEach(s=>{ (s.days||[]).forEach(dow=>{ const k=dow+'@'+(parseInt(s.start)||0); (byDH[k]=byDH[k]||[]).push(s); }); });
-  const colW=74;
-  const head=`<th style="position:sticky;left:0;z-index:2;background:var(--surf);width:40px;min-width:40px"></th>`+WDAY.map((w,dow)=>{const col=dow===0?'#ef6b6b':dow===6?'#5b9bff':'var(--txt)';return `<th style="min-width:${colW}px;padding:7px 2px;font-size:12px;font-weight:700;color:${col}">${w}</th>`;}).join('');
-  let rows='';
-  for(let hH=minH; hH<maxH; hH++){
-    let cells='';
-    WDAY.forEach((w,dow)=>{
-      const es=(byDH[dow+'@'+hH]||[]).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
-      cells+=`<td style="border-left:1px solid var(--bdr);border-top:1px solid var(--bdr);vertical-align:top;padding:2px;height:36px">${es.map(s=>`<div onclick="openSlotForm('${s.id}')" style="background:${s.color};color:#fff;border-radius:6px;padding:3px 5px;margin-bottom:2px;font-size:9.5px;line-height:1.2;cursor:pointer"><b>${h((s.start||'').slice(0,5))}</b> ${h(s.title||'')}${s.coach?`<div style="font-size:8.5px;opacity:.9">${h(s.coach)}</div>`:''}</div>`).join('')}</td>`;
-    });
-    rows+=`<tr><td style="position:sticky;left:0;background:var(--surf);font-size:10px;color:var(--txt3);text-align:right;padding:4px 6px;border-top:1px solid var(--bdr);vertical-align:top;white-space:nowrap">${String(hH).padStart(2,'0')}:00</td>${cells}</tr>`;
-  }
+  const grid=timeGrid(WDAY.map((w,d)=>({label:w,color:dowColor(d),today:d===todayDow()})),fixedItems(true));
   const sorted=tt.slice().sort((a,b)=>(a.start||'').localeCompare(b.start||'')||(Math.min(...(a.days||[9]))-Math.min(...(b.days||[9]))));
   return schedToggle()+`
   <div class="sec" style="padding-top:12px;display:flex;justify-content:space-between;align-items:center">
@@ -1500,10 +1531,9 @@ function vSchedFixed(){
     </div>
   </div>
   <div class="card" style="margin:0 16px 12px;overflow:hidden">
-    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch">
-      <table style="border-collapse:collapse;width:100%;min-width:${40+colW*7}px"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>
-    </div>
+    <div id="ttBox" style="position:relative;overflow-x:auto;-webkit-overflow-scrolling:touch">${grid}</div>
   </div>
+  ${TT_NOTE_HTML}
   ${!tt.length?`<div class="empty" style="padding:28px 0"><div class="empty-ico">🗓️</div><div class="empty-txt">등록된 고정 수업이 없습니다</div><div style="font-size:11px;color:var(--txt3);margin-top:4px">‘+ 수업 추가’로 시작하세요</div></div>`:
     `<div class="sec" style="padding-top:0">
       ${sorted.map(s=>`
@@ -1576,28 +1606,14 @@ function saveSlot(id){
 function delSlot(id){ cfg.timetable=(cfg.timetable||[]).filter(s=>s.id!==id); persist(); renderPage(); toast2('삭제되었습니다','err'); }
 // 고정 시간표 프린트/PDF — 요금표와 동일하게 #plPrint 영역을 사용
 function ttPrintBuild(){
-  const tt=(cfg.timetable||[]).slice();
-  let minH=24,maxH=0;
-  tt.forEach(s=>{ const sh=parseInt(s.start)||0; let eh=parseInt(s.end)||(sh+1); if((parseInt((s.end||'').slice(3))||0)>0) eh+=1; minH=Math.min(minH,sh); maxH=Math.max(maxH,eh); });
-  if(minH>=maxH){ minH=15; maxH=21; }
-  minH=Math.max(6,minH); maxH=Math.min(23,Math.max(maxH,minH+1));
-  const byDH={}; tt.forEach(s=>{ (s.days||[]).forEach(d=>{ const k=d+'@'+(parseInt(s.start)||0); (byDH[k]=byDH[k]||[]).push(s); }); });
-  const head='<th class="tlbl"></th>'+WDAY.map((w,i)=>`<th class="${i===0?'sun':i===6?'sat':''}">${w}</th>`).join('');
-  let rows='';
-  for(let hH=minH; hH<maxH; hH++){
-    let cells='';
-    WDAY.forEach((w,d)=>{
-      const es=(byDH[d+'@'+hH]||[]).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
-      cells+=`<td>${es.map(s=>`<div class="blk" style="background:${s.color}"><b>${h((s.start||'').slice(0,5))}</b> ${h(s.title||'')}${s.coach?`<div class="c">${h(s.coach)}</div>`:''}</div>`).join('')}</td>`;
-    });
-    rows+=`<tr><td class="tlbl">${String(hH).padStart(2,'0')}:00</td>${cells}</tr>`;
-  }
+  const grid=timeGrid(WDAY.map((w,d)=>({label:w,color:dowColor(d)})),fixedItems(false),{hourH:86,gapH:30,colW:90});
   const n=new Date(), stamp=`${n.getFullYear()}.${String(n.getMonth()+1).padStart(2,'0')}.${String(n.getDate()).padStart(2,'0')}`;
   return `<div class="pl-sheet">
     <div class="pl-band"><img class="crest" src="${PL_CREST}" alt="EZRA FC"><div class="bt"><div class="kr">에스라 풋볼 클럽</div><div class="en">EZRA FOOTBALL CLUB</div></div><div class="tag">주간 시간표</div></div>
     <div class="pl-body">
-      <p class="lead">매주 반복되는 <b>고정 수업 시간표</b>입니다. 수업 사정에 따라 일부 변동될 수 있습니다. · 기준일 ${stamp}</p>
-      <table class="ttg"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>
+      <p class="lead">매주 반복되는 <b>고정 수업 시간표</b>입니다. · 기준일 ${stamp}</p>
+      <div class="tgp">${grid}</div>
+      ${TT_NOTE_HTML}
       <div class="foot">EZRA FOOTBALL CLUB · THE POWER OF HELP</div>
     </div>
   </div>`;
