@@ -381,6 +381,7 @@ body{
 .tg-ev .t{font-size:11px;font-weight:600}
 .tg-ev .t span{display:inline-block}
 .tg-ev .n{font-size:14px;font-weight:800;word-break:keep-all;overflow-wrap:anywhere}
+.tt-note{word-break:keep-all}
 .tg-ev .c{font-size:11px;opacity:.95}
 .tt-note{margin:0 16px 12px;padding:10px 13px;border-radius:10px;border:1px solid rgba(245,177,51,.6);background:#fff8e8;color:var(--txt);font-size:12.5px;font-weight:600;line-height:1.5}
 .cal-more{font-size:10px;color:var(--txt3);text-align:center;font-weight:700}
@@ -697,8 +698,8 @@ const LT_EN = {'개인레슨':'PRIVATE','그룹레슨':'GROUP','원포인트레�
 const TERMS   = ['1'];                  // 월 단위 결제 (선불/2개월 의무 없음)
 const FREQ_STEP = 5;                     // 횟수 할인: 주1회 대비 (주N−1)×5% (주5회 20%)
 const MEMBER_DISC = 30;                  // 교인(교회 등록자) 할인 30% — 정가 대비, 중복 없음
-const APP_VERSION = 'v2027.01.01b';      // 빌드 버전 — 설정 하단 표시(최신 반영 확인용)
-const APP_BUILD   = '시간표 종료 시간 칸까지 채움';
+const APP_VERSION = 'v2027.01.01c';      // 빌드 버전 — 설정 하단 표시(최신 반영 확인용)
+const APP_BUILD   = '시간표 레슨·대관 문의 안내 추가';
 const FREQS   = [1,2,3,4,5];            // 주 N회
 const WEEKS_PER_MONTH = 4;              // 1달 = 4주 (총 횟수 산정 기준)
 const POS     = ['FW','MF','DF','GK','없음'];
@@ -1453,7 +1454,8 @@ function prevW(){ selDate=DA(selDate||TODAY,-7); syncCalToSel(); renderPage(); }
 function nextW(){ selDate=DA(selDate||TODAY, 7); syncCalToSel(); renderPage(); }
 function weekDates(iso){ const d=new Date((iso||TODAY)+'T00:00:00'); const sun=DA(iso||TODAY,-d.getDay()); return Array.from({length:7},(_,i)=>DA(sun,i)); }
 const TT_NOTE='수업 시간은 사정에 따라 변동될 수 있습니다.';
-const TT_NOTE_HTML=`<div class="tt-note">⏰ ${TT_NOTE}</div>`;
+const TT_INQUIRY='개인·그룹 레슨 및 대관 문의는 언제든지 환영합니다.';
+const TT_NOTE_HTML=`<div class="tt-note"><div>⏰ ${TT_NOTE}</div><div>⚽ ${TT_INQUIRY}</div></div>`;
 // ── 시간표 그리드 (주간·고정·인쇄 공통) ──
 // cols: [{label, sub, color, today}]  items: [{col, start, end, title, sub, color, click}]
 // 시작부터 종료 시각이 속한 칸까지 채우고, 수업이 없는 시간대는 낮게 줄인다. 겹치는 수업은 나란히 배치.
