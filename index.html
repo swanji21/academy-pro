@@ -697,8 +697,8 @@ const LT_EN = {'개인레슨':'PRIVATE','그룹레슨':'GROUP','원포인트레�
 const TERMS   = ['1'];                  // 월 단위 결제 (선불/2개월 의무 없음)
 const FREQ_STEP = 5;                     // 횟수 할인: 주1회 대비 (주N−1)×5% (주5회 20%)
 const MEMBER_DISC = 30;                  // 교인(교회 등록자) 할인 30% — 정가 대비, 중복 없음
-const APP_VERSION = 'v2027.01.01';      // 빌드 버전 — 설정 하단 표시(최신 반영 확인용)
-const APP_BUILD   = '시간표 칸 확대 · 시간 변동 안내';
+const APP_VERSION = 'v2027.01.01b';      // 빌드 버전 — 설정 하단 표시(최신 반영 확인용)
+const APP_BUILD   = '시간표 종료 시간 칸까지 채움';
 const FREQS   = [1,2,3,4,5];            // 주 N회
 const WEEKS_PER_MONTH = 4;              // 1달 = 4주 (총 횟수 산정 기준)
 const POS     = ['FW','MF','DF','GK','없음'];
@@ -1456,14 +1456,19 @@ const TT_NOTE='수업 시간은 사정에 따라 변동될 수 있습니다.';
 const TT_NOTE_HTML=`<div class="tt-note">⏰ ${TT_NOTE}</div>`;
 // ── 시간표 그리드 (주간·고정·인쇄 공통) ──
 // cols: [{label, sub, color, today}]  items: [{col, start, end, title, sub, color, click}]
-// 수업 길이만큼 칸을 채우고, 수업이 없는 시간대는 낮게 줄인다. 겹치는 수업은 나란히 배치.
+// 시작부터 종료 시각이 속한 칸까지 채우고, 수업이 없는 시간대는 낮게 줄인다. 겹치는 수업은 나란히 배치.
 function timeGrid(cols, items, {hourH=84, gapH=34, colW=84}={}){
   const mins=t=>{ const [a,b]=String(t||'').split(':'); return (parseInt(a)||0)*60+(parseInt(b)||0); };
   const its=items.map(e=>{ const s=Math.min(mins(e.start),1410); let n=mins(e.end); if(n<=s) n=s+60; return {...e,s,n:Math.min(n,1440)}; });
+  // 표시용 끝(v): 종료 시각이 속한 칸까지 채우되, 같은 날 다음 수업이 시작하면 거기서 멈춘다
+  its.forEach(e=>{
+    const fill=e.end?Math.min((Math.floor(e.n/60)+1)*60,1440):e.n;
+    e.v=Math.min(fill,...its.filter(o=>o!==e&&o.col===e.col&&o.s>=e.n).map(o=>o.s));
+  });
   const h0=its.length?Math.floor(Math.min(...its.map(e=>e.s))/60):15;
-  const h1=its.length?Math.ceil(Math.max(...its.map(e=>e.n))/60):21;
+  const h1=its.length?Math.ceil(Math.max(...its.map(e=>e.v))/60):21;
   const top=[0];
-  for(let x=h0;x<h1;x++) top.push(top[x-h0]+(its.some(e=>e.s<(x+1)*60&&e.n>x*60)?hourH:gapH));
+  for(let x=h0;x<h1;x++) top.push(top[x-h0]+(its.some(e=>e.s<(x+1)*60&&e.v>x*60)?hourH:gapH));
   const y=m=>{ const x=Math.min(Math.floor(m/60),h1-1)-h0; return top[x]+(top[x+1]-top[x])*(m-(x+h0)*60)/60; };
   const H=top[h1-h0], lines=top.slice(1,-1).map(t=>`<div class="tg-ln" style="top:${t}px"></div>`).join('');
   const body=cols.map((c,ci)=>{
@@ -1478,7 +1483,7 @@ function timeGrid(cols, items, {hourH=84, gapH=34, colW=84}={}){
     if(group.length) close();
     return `<div class="tg-col ${c.today?'today':''}" style="min-width:${colW*maxL}px;flex-basis:${colW*maxL}px">
       <div class="tg-hd" style="color:${c.color}">${c.label}${c.sub?`<small>${c.sub}</small>`:''}</div>
-      <div class="tg-bd" style="height:${H}px">${lines}${es.map(e=>`<div class="tg-ev" ${e.click?`onclick="${e.click}"`:''} style="top:${y(e.s)+2}px;height:${Math.max(y(e.n)-y(e.s)-4,22)}px;left:calc(${e.lane/e.lanes*100}% + 2px);width:calc(${100/e.lanes}% - 4px);background:${e.color}"><div class="t"><span>${h((e.start||'').slice(0,5))}${e.end?'–':''}</span><wbr><span>${h((e.end||'').slice(0,5))}</span></div><div class="n">${h(e.title||'')}</div>${e.sub?`<div class="c">${h(e.sub)}</div>`:''}</div>`).join('')}</div></div>`;
+      <div class="tg-bd" style="height:${H}px">${lines}${es.map(e=>`<div class="tg-ev" ${e.click?`onclick="${e.click}"`:''} style="top:${y(e.s)+2}px;height:${Math.max(y(e.v)-y(e.s)-4,22)}px;left:calc(${e.lane/e.lanes*100}% + 2px);width:calc(${100/e.lanes}% - 4px);background:${e.color}"><div class="t"><span>${h((e.start||'').slice(0,5))}${e.end?'–':''}</span><wbr><span>${h((e.end||'').slice(0,5))}</span></div><div class="n">${h(e.title||'')}</div>${e.sub?`<div class="c">${h(e.sub)}</div>`:''}</div>`).join('')}</div></div>`;
   }).join('');
   const hrs=top.slice(0,-1).map((t,i)=>`<div class="tg-hr" style="top:${t+3}px">${h0+i}시</div>`).join('');
   return `<div class="tg"><div class="tg-axis"><div class="tg-hd"></div><div class="tg-bd" style="height:${H}px">${lines}${hrs}</div></div>${body}</div>`;
