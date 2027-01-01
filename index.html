@@ -699,8 +699,8 @@ const LT_EN = {'개인레슨':'PRIVATE','그룹레슨':'GROUP','원포인트레�
 const TERMS   = ['1'];                  // 월 단위 결제 (선불/2개월 의무 없음)
 const FREQ_STEP = 5;                     // 횟수 할인: 주1회 대비 (주N−1)×5% (주5회 20%)
 const MEMBER_DISC = 30;                  // 교인(교회 등록자) 할인 30% — 정가 대비, 중복 없음
-const APP_VERSION = 'v2027.01.01d';      // 빌드 버전 — 설정 하단 표시(최신 반영 확인용)
-const APP_BUILD   = '프린트 항상 1페이지';
+const APP_VERSION = 'v2027.01.02';      // 빌드 버전 — 설정 하단 표시(최신 반영 확인용)
+const APP_BUILD   = '프린트 배율 조절 시 좌우 폭 유지';
 const FREQS   = [1,2,3,4,5];            // 주 N회
 const WEEKS_PER_MONTH = 4;              // 1달 = 4주 (총 횟수 산정 기준)
 const POS     = ['FW','MF','DF','GK','없음'];
@@ -1651,7 +1651,8 @@ async function printOnePage(){
   const w=fitWidth(el,W,H/W);
   el.classList.remove('cap'); el.style.width='';
   const sh=el.firstElementChild;
-  sh.style.width=w+'px'; sh.style.zoom=W/w; sh.style.margin='0 auto';
+  // 폭은 용지에 꽉 차게(100%) 두어, 인쇄창에서 배율을 줄여도 좌우가 좁아지지 않는다
+  sh.style.width='100%'; sh.style.zoom=W/w;
   setTimeout(()=>window.print(),30);
 }
 
