@@ -525,6 +525,22 @@ body{
 #plPrint .ttp .bg{position:absolute;left:0;top:-1px;width:100%;height:calc(100% - 46px)}
 #plPrint .ttp .pn{position:relative;border-radius:14px;overflow:hidden;border:2px solid #dfe8f7;background:rgba(255,255,255,.5)}
 #plPrint .ttp .tg-hd{background:#0b2a66;height:40px;font-size:20px;font-weight:900;border-bottom:none}
+#plPrint .ttp .tg-hd small{font-size:11px;font-weight:700;color:#cfdcf5}
+/* 남는 높이는 표가 채워, 하단 이음매가 항상 안내 문구 뒤에 오게 한다 */
+#plPrint .ttp .mid{display:flex;flex-direction:column}
+#plPrint .ttp .pn{flex:1 0 auto;display:flex;flex-direction:column}
+#plPrint .ttp .tt-note,#plPrint .ttp .dt{flex:none}
+/* 월간 포스터 */
+#plPrint .mr:not(.mh){flex:1 0 auto}
+#plPrint .mt{background:#0b2a66;color:#fff;text-align:center;font-size:24px;font-weight:900;line-height:1.2;padding:8px 0 4px}
+#plPrint .mr{display:flex;border-top:1px solid rgba(11,42,102,.28)}
+#plPrint .mc{flex:1 1 0;min-width:0;padding:5px 4px;border-left:1px solid rgba(11,42,102,.28)}
+#plPrint .mc:first-child{border-left:none}
+#plPrint .mc.off{background:rgba(255,255,255,.25)}
+#plPrint .mr.mh{background:#0b2a66;border-top:none}
+#plPrint .mr.mh .mc{text-align:center;font-size:18px;font-weight:900;line-height:1.2;border-left-color:rgba(255,255,255,.25)}
+#plPrint .md{font-size:16px;font-weight:900;line-height:1.1;margin:0 2px 4px}
+#plPrint .me{color:#fff;border-radius:6px;padding:3px 5px;margin-bottom:3px;font-size:11.5px;font-weight:700;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}
 #plPrint .ttp .tg-axis{position:relative;background:rgba(255,255,255,.45);width:58px;flex-basis:58px;border-right-color:#b9c8e0}
 #plPrint .ttp .tg-col,#plPrint .ttp .tg-ln{border-color:rgba(11,42,102,.28)}
 #plPrint .ttp .tg-hr{left:0;right:0;text-align:center;font-size:16px;font-weight:900;color:#0b2a66;margin-top:6px}
@@ -717,8 +733,8 @@ const LT_EN = {'개인레슨':'PRIVATE','그룹레슨':'GROUP','원포인트레�
 const TERMS   = ['1'];                  // 월 단위 결제 (선불/2개월 의무 없음)
 const FREQ_STEP = 5;                     // 횟수 할인: 주1회 대비 (주N−1)×5% (주5회 20%)
 const MEMBER_DISC = 30;                  // 교인(교회 등록자) 할인 30% — 정가 대비, 중복 없음
-const APP_VERSION = 'v2027.01.02e';      // 빌드 버전 — 설정 하단 표시(최신 반영 확인용)
-const APP_BUILD   = '시간표 포스터 배경 투명도 조정';
+const APP_VERSION = 'v2027.01.02f';      // 빌드 버전 — 설정 하단 표시(최신 반영 확인용)
+const APP_BUILD   = '월간·주간 프린트 추가';
 const FREQS   = [1,2,3,4,5];            // 주 N회
 const WEEKS_PER_MONTH = 4;              // 1달 = 4주 (총 횟수 산정 기준)
 const POS     = ['FW','MF','DF','GK','없음'];
@@ -1394,6 +1410,10 @@ function vSched(){
   const byDate={}; mEvts.forEach(e=>{ (byDate[e.date]=byDate[e.date]||[]).push(e); });
   const dates=Object.keys(byDate).sort();
   return schedToggle()+`
+<div class="sec" style="padding-top:12px;padding-bottom:0;display:flex;justify-content:space-between;align-items:center">
+  <div class="sec-title" style="margin:0">월간 일정</div>
+  <button class="btn btn-s btn-xs" onclick="printSchedule()">⬇ 프린트</button>
+</div>
 <div class="card" style="margin:10px 16px 12px">
   <div class="cal-nav">
     <button class="btn btn-s btn-sm" onclick="prevM()" style="min-width:40px">‹</button>
@@ -1572,6 +1592,10 @@ function vSchedWeek(){
   const cols=wd.map(ds=>{ const d=new Date(ds+'T00:00:00'); return {label:WDAY[d.getDay()],sub:`${d.getMonth()+1}/${d.getDate()}`,color:dowColor(d.getDay()),today:ds===TODAY}; });
   const grid=timeGrid(cols,inWeek.map(e=>({col:wd.indexOf(e.date),start:e.start,end:e.end,title:e.title,sub:e.group,color:e.color,click:`openEvtForm('${e.id}')`})));
   return schedToggle()+`
+<div class="sec" style="padding-top:12px;padding-bottom:0;display:flex;justify-content:space-between;align-items:center">
+  <div class="sec-title" style="margin:0">주간 타임표</div>
+  <button class="btn btn-s btn-xs" onclick="printSchedule()">⬇ 프린트</button>
+</div>
   <div class="card" style="margin:10px 16px 12px;overflow:hidden">
     <div class="cal-nav">
       <button class="btn btn-s btn-sm" onclick="prevW()" style="min-width:40px">‹</button>
@@ -1597,7 +1621,7 @@ function vSchedFixed(){
   <div class="sec" style="padding-top:12px;display:flex;justify-content:space-between;align-items:center">
     <div class="sec-title" style="margin:0">고정 주간 시간표 <span style="font-size:11px;color:var(--txt3);font-weight:400">(매주 반복 · ${tt.length}개)</span></div>
     <div style="display:flex;gap:6px;flex-shrink:0">
-      ${tt.length?`<button class="btn btn-s btn-xs" onclick="printTimetable()">⬇ 프린트</button>`:''}
+      ${tt.length?`<button class="btn btn-s btn-xs" onclick="printSchedule()">⬇ 프린트</button>`:''}
       <button class="btn btn-g btn-xs" onclick="openSlotForm('')">+ 수업 추가</button>
     </div>
   </div>
@@ -1676,27 +1700,57 @@ function saveSlot(id){
 }
 function delSlot(id){ cfg.timetable=(cfg.timetable||[]).filter(s=>s.id!==id); persist(); renderPage(); toast2('삭제되었습니다','err'); }
 // 고정 시간표 프린트/PDF — 요금표와 동일하게 #plPrint 영역을 사용
-// 포스터 디자인: 배경 이미지(img/tt-*.jpg) 위에 실제 수업을 그린다
-function ttPrintBuild(){
-  const cols=WDAY.map((w,d)=>({label:w,color:d===0?'#ff5a4f':d===6?'#ffe14a':'#fff'})), items=fixedItems(false);
-  const build=hourH=>timeGrid(cols,items,{hourH,gapH:Math.round(hourH*.45),colW:90});
-  // 수업 시간대가 적으면 칸을 키워 포스터를 채우고, 많으면 기본 높이(전체는 1페이지로 자동 축소)
-  const unit=(build(100).match(/tg-bd" style="height:(\d+)px/)||[])[1]/100;
-  const grid=build(Math.round(Math.max(60,Math.min(96,600/unit))));
-  const n=new Date(), stamp=`${n.getFullYear()}.${String(n.getMonth()+1).padStart(2,'0')}.${String(n.getDate()).padStart(2,'0')}`;
+// ── 일정 포스터(프린트/PDF) ── 배경 이미지(img/tt-*.jpg) 위에 실제 일정을 그린다
+function posterSheet(top,alt,panel,label){
   return `<div class="pl-sheet ttp">
-    <img class="im" src="img/tt-top.jpg" alt="에스라 풋볼 클럽 주간 시간표">
+    <img class="im" src="img/${top}" alt="${alt}">
     <div class="mid"><img class="bg" src="img/tt-mid.jpg" alt="">
-      <div class="pn">${grid}</div>
+      <div class="pn">${panel}</div>
       ${ttNotePrint()}
-      <div class="dt">기준일 ${stamp}</div>
+      <div class="dt">${label}</div>
     </div>
     <img class="im bt-im" src="img/tt-bottom.jpg" alt="도움이 가지는 힘 · THE POWER OF HELP">
   </div>`;
 }
-function printTimetable(){
-  if(isMobile){ savePdf(ttPrintBuild(),'에스라풋볼클럽_주간시간표',0); return; }
-  $('plPrint').innerHTML=ttPrintBuild();
+const posterDow=d=>d===0?'#ff5a4f':d===6?'#ffe14a':'#fff';
+// 수업 시간대가 적으면 칸을 키워 포스터를 채우고, 많으면 기본 높이(전체는 1페이지로 자동 축소)
+function posterGrid(cols,items){
+  const build=hourH=>timeGrid(cols,items,{hourH,gapH:Math.max(31,Math.round(hourH*.45)),colW:90});
+  const unit=(build(100).match(/tg-bd" style="height:(\d+)px/)||[])[1]/100;
+  return build(Math.round(Math.max(60,Math.min(96,600/unit))));
+}
+function ttPrintBuild(){           // 고정 시간표
+  const n=new Date(), stamp=`${n.getFullYear()}.${String(n.getMonth()+1).padStart(2,'0')}.${String(n.getDate()).padStart(2,'0')}`;
+  return posterSheet('tt-top.jpg','에스라 풋볼 클럽 주간 시간표',posterGrid(WDAY.map((w,d)=>({label:w,color:posterDow(d)})),fixedItems(false)),`기준일 ${stamp}`);
+}
+function weekPrintBuild(){         // 주간 타임표 (보고 있는 주)
+  const wd=weekDates(selDate||TODAY), md=x=>`${+x.slice(5,7)}/${+x.slice(8)}`;
+  const items=evts.filter(e=>wd.includes(e.date)).map(e=>({col:wd.indexOf(e.date),start:e.start,end:e.end,title:e.title,sub:e.group,color:e.color}));
+  return posterSheet('tt-top.jpg','에스라 풋볼 클럽 주간 시간표',posterGrid(wd.map((x,d)=>({label:WDAY[d],sub:md(x),color:posterDow(d)})),items),`${wd[0].slice(0,4)}년 ${md(wd[0])} ~ ${md(wd[6])}`);
+}
+function monthPrintBuild(){        // 월간 (보고 있는 달)
+  const ms=`${calY}-${String(calM+1).padStart(2,'0')}`, lead=FDY(calY,calM), days=DIM(calY,calM), weeks=Math.ceil((lead+days)/7);
+  const byDate={}; evts.filter(e=>e.date.startsWith(ms)).sort((a,b)=>(a.start||'').localeCompare(b.start||'')).forEach(e=>{ (byDate[+e.date.slice(8)]=byDate[+e.date.slice(8)]||[]).push(e); });
+  const minH=Math.floor(590/weeks);
+  let rows='';
+  for(let w=0;w<weeks;w++){
+    rows+=`<div class="mr" style="min-height:${minH}px">`+WDAY.map((_,i)=>{
+      const d=w*7+i-lead+1;
+      if(d<1||d>days) return '<div class="mc off"></div>';
+      return `<div class="mc"><div class="md" style="color:${i===0?'#e0392f':i===6?'#1f6fe0':'#0b2a66'}">${d}</div>${(byDate[d]||[]).map(e=>`<div class="me" style="background:${e.color}"><b>${h((e.start||'').slice(0,5))}</b> ${h(e.title||'')}</div>`).join('')}</div>`;
+    }).join('')+'</div>';
+  }
+  return posterSheet('tt-top-month.jpg','에스라 풋볼 클럽 월간 일정표',
+    `<div class="mt">${calY}년 ${calM+1}월</div><div class="mr mh">${WDAY.map((w,i)=>`<div class="mc" style="color:${posterDow(i)}">${w}</div>`).join('')}</div>${rows}`,
+    `${calY}년 ${calM+1}월`);
+}
+// 일정 탭에서 보고 있는 화면(월간/주간/고정)을 그대로 출력
+function printSchedule(){
+  const wd=weekDates(selDate||TODAY);
+  const [html,name]=schedView==='month'?[monthPrintBuild(),`월간일정표_${calY}-${String(calM+1).padStart(2,'0')}`]
+    :schedView==='week'?[weekPrintBuild(),`주간시간표_${wd[0]}`]:[ttPrintBuild(),'주간시간표'];
+  if(isMobile){ savePdf(html,'에스라풋볼클럽_'+name,0); return; }
+  $('plPrint').innerHTML=html;
   printOnePage();
 }
 // 내용이 한 장에 들어가는 렌더링 폭(px)을 구한다. 길수록 넓게 그려 축소하므로 비율이 깨지지 않는다.
