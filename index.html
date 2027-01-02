@@ -381,9 +381,12 @@ body{
 .tg-ev .t{font-size:11px;font-weight:600}
 .tg-ev .t span{display:inline-block}
 .tg-ev .n{font-size:14px;font-weight:800;word-break:keep-all;overflow-wrap:anywhere}
-.tt-note{word-break:keep-all}
 .tg-ev .c{font-size:11px;opacity:.95}
-.tt-note{margin:0 16px 12px;padding:10px 13px;border-radius:10px;border:1px solid rgba(245,177,51,.6);background:#fff8e8;color:var(--txt);font-size:12.5px;font-weight:600;line-height:1.5}
+.tt-note{margin:0 16px 12px;padding:10px 13px;border-radius:10px;border:1px solid rgba(245,177,51,.6);background:#fff8e8;color:var(--txt);font-size:12.5px;font-weight:600;line-height:1.5;display:flex;align-items:flex-start;gap:10px}
+.tt-note .tx{flex:1;min-width:0;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+.tt-note .btn{flex-shrink:0}
+.tt-note.sz-s{font-size:11px}.tt-note.sz-l{font-size:16px}
+#ntPrev .tt-note{margin:0}
 .cal-more{font-size:10px;color:var(--txt3);text-align:center;font-weight:700}
 /* 달력 아래 날짜별 헤더 */
 .agenda-day{
@@ -699,8 +702,8 @@ const LT_EN = {'개인레슨':'PRIVATE','그룹레슨':'GROUP','원포인트레�
 const TERMS   = ['1'];                  // 월 단위 결제 (선불/2개월 의무 없음)
 const FREQ_STEP = 5;                     // 횟수 할인: 주1회 대비 (주N−1)×5% (주5회 20%)
 const MEMBER_DISC = 30;                  // 교인(교회 등록자) 할인 30% — 정가 대비, 중복 없음
-const APP_VERSION = 'v2027.01.02';      // 빌드 버전 — 설정 하단 표시(최신 반영 확인용)
-const APP_BUILD   = '프린트 배율 조절 시 좌우 폭 유지';
+const APP_VERSION = 'v2027.01.02b';      // 빌드 버전 — 설정 하단 표시(최신 반영 확인용)
+const APP_BUILD   = '안내 문구 직접 수정';
 const FREQS   = [1,2,3,4,5];            // 주 N회
 const WEEKS_PER_MONTH = 4;              // 1달 = 4주 (총 횟수 산정 기준)
 const POS     = ['FW','MF','DF','GK','없음'];
@@ -1402,7 +1405,7 @@ function vSched(){
     }).join('')}
   </div>
 </div>
-${TT_NOTE_HTML}
+${ttNoteEdit()}
 <div class="sec" style="padding-top:0">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
     <div class="sec-title" style="margin:0">이 달 전체 일정 <span style="font-size:11px;color:var(--txt3);font-weight:400">(${mEvts.length}건)</span></div>
@@ -1454,9 +1457,54 @@ function syncCalToSel(){ const d=new Date((selDate||TODAY)+'T00:00:00'); if(!isN
 function prevW(){ selDate=DA(selDate||TODAY,-7); syncCalToSel(); renderPage(); }
 function nextW(){ selDate=DA(selDate||TODAY, 7); syncCalToSel(); renderPage(); }
 function weekDates(iso){ const d=new Date((iso||TODAY)+'T00:00:00'); const sun=DA(iso||TODAY,-d.getDay()); return Array.from({length:7},(_,i)=>DA(sun,i)); }
-const TT_NOTE='수업 시간은 사정에 따라 변동될 수 있습니다.';
-const TT_INQUIRY='개인·그룹 레슨 및 대관 문의는 언제든지 환영합니다.';
-const TT_NOTE_HTML=`<div class="tt-note"><div>⏰ ${TT_NOTE}</div><div>⚽ ${TT_INQUIRY}</div></div>`;
+// ── 시간표 안내 문구 (사용자가 편집 · cfg.ttNote로 저장/동기화) ──
+const TT_NOTE_DEFAULT='⏰ 수업 시간은 사정에 따라 변동될 수 있습니다.\n⚽ 개인·그룹 레슨 및 대관 문의는 언제든지 환영합니다.';
+const TT_NOTE_SIZES=[['s','작게'],['m','보통'],['l','크게']];
+function ttNote(){
+  const n=cfg.ttNote||{};
+  return { text:typeof n.text==='string'?n.text:TT_NOTE_DEFAULT, size:TT_NOTE_SIZES.some(x=>x[0]===n.size)?n.size:'m' };
+}
+const ttNoteBox=(text,size,btn='')=>`<div class="tt-note sz-${size}"><div class="tx">${h(text)}</div>${btn}</div>`;
+// 화면용: 수정 버튼 포함. 비워 두면 추가 버튼만 표시
+function ttNoteEdit(){
+  const {text,size}=ttNote();
+  return text ? ttNoteBox(text,size,`<button class="btn btn-s btn-xs" onclick="openNoteForm()">✏️ 수정</button>`)
+    : `<div style="margin:0 16px 12px;text-align:right"><button class="btn btn-s btn-xs" onclick="openNoteForm()">+ 안내 문구 추가</button></div>`;
+}
+// 인쇄용: 비워 두면 칸도 나오지 않음
+function ttNotePrint(){ const {text,size}=ttNote(); return text?ttNoteBox(text,size):''; }
+function openNoteForm(){
+  const {text,size}=ttNote();
+  showSheet('안내 문구 수정',`
+    <div class="fg"><label class="fl">문구</label>
+      <textarea class="fi" id="ntText" rows="3" style="resize:none;overflow:hidden;line-height:1.5" placeholder="예) 1월 1일은 휴무입니다." oninput="noteChanged()">${h(text)}</textarea>
+      <div style="font-size:11px;color:var(--txt3);margin-top:5px;line-height:1.5">줄바꿈한 그대로 표시되고, 글 길이에 맞춰 칸이 늘어납니다. 비우면 칸이 사라집니다.</div></div>
+    <div class="fg"><label class="fl">글자 크기</label>
+      <div style="display:flex;gap:6px">${TT_NOTE_SIZES.map(([v,l])=>`<button type="button" class="btn btn-s" data-nsz="${v}" style="flex:1" onclick="setNoteSize('${v}')">${l}</button>`).join('')}</div></div>
+    <div class="fg"><label class="fl">미리보기</label><div id="ntPrev"></div></div>
+    <div class="f-actions">
+      <button class="btn btn-s" style="flex:1" onclick="$('ntText').value=TT_NOTE_DEFAULT;noteChanged()">기본 문구</button>
+      <button class="btn btn-s" style="flex:1" onclick="closeSheet()">취소</button>
+      <button class="btn btn-g" style="flex:1" onclick="saveNote()">저장</button>
+    </div>`);
+  setNoteSize(size);
+}
+let noteSize='m';
+function setNoteSize(v){
+  noteSize=v;
+  document.querySelectorAll('[data-nsz]').forEach(b=>{ b.className='btn '+(b.dataset.nsz===v?'btn-g':'btn-s'); });
+  noteChanged();
+}
+function noteChanged(){
+  const t=$('ntText'); if(!t) return;
+  t.style.height='auto'; t.style.height=(t.scrollHeight+2)+'px';
+  const v=t.value.trim();
+  $('ntPrev').innerHTML=v?ttNoteBox(v,noteSize):'<div style="font-size:12px;color:var(--txt3)">표시하지 않음</div>';
+}
+function saveNote(){
+  cfg.ttNote={ text:$('ntText').value.trim(), size:noteSize };
+  persist(); closeSheet(); renderPage(); toast2('저장되었습니다');
+}
 // ── 시간표 그리드 (주간·고정·인쇄 공통) ──
 // cols: [{label, sub, color, today}]  items: [{col, start, end, title, sub, color, click}]
 // 시작부터 종료 시각이 속한 칸까지 채우고, 수업이 없는 시간대는 낮게 줄인다. 겹치는 수업은 나란히 배치.
@@ -1517,7 +1565,7 @@ function vSchedWeek(){
     </div>
     <div id="ttBox" style="position:relative;overflow-x:auto;-webkit-overflow-scrolling:touch">${grid}</div>
   </div>
-  ${TT_NOTE_HTML}
+  ${ttNoteEdit()}
   ${!inWeek.length?`<div class="empty" style="padding:28px 0"><div class="empty-ico">📅</div><div class="empty-txt">이 주 일정이 없습니다</div></div>`:''}
   <div class="sec" style="padding-top:0;display:flex;justify-content:space-between;align-items:center">
     <div class="sec-title" style="margin:0">이 주 일정 <span style="font-size:11px;color:var(--txt3);font-weight:400">(${inWeek.length}건)</span></div>
@@ -1541,7 +1589,7 @@ function vSchedFixed(){
   <div class="card" style="margin:0 16px 12px;overflow:hidden">
     <div id="ttBox" style="position:relative;overflow-x:auto;-webkit-overflow-scrolling:touch">${grid}</div>
   </div>
-  ${TT_NOTE_HTML}
+  ${ttNoteEdit()}
   ${!tt.length?`<div class="empty" style="padding:28px 0"><div class="empty-ico">🗓️</div><div class="empty-txt">등록된 고정 수업이 없습니다</div><div style="font-size:11px;color:var(--txt3);margin-top:4px">‘+ 수업 추가’로 시작하세요</div></div>`:
     `<div class="sec" style="padding-top:0">
       ${sorted.map(s=>`
@@ -1621,7 +1669,7 @@ function ttPrintBuild(){
     <div class="pl-body">
       <p class="lead">매주 반복되는 <b>고정 수업 시간표</b>입니다. · 기준일 ${stamp}</p>
       <div class="tgp">${grid}</div>
-      ${TT_NOTE_HTML}
+      ${ttNotePrint()}
       <div class="foot">EZRA FOOTBALL CLUB · THE POWER OF HELP</div>
     </div>
   </div>`;
