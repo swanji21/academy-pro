@@ -513,11 +513,24 @@ body{
 #plPrint .pay .k{flex:0 0 66px;font-weight:700;color:var(--grn)}#plPrint .pay .v{flex:1;color:var(--txt2);line-height:1.45}#plPrint .pay .v b{color:var(--txt)}
 #plPrint .notes{font-size:9.5px;color:var(--txt3);line-height:1.55;margin-top:10px;border-top:1px solid var(--bdr);padding-top:8px}
 #plPrint .foot{text-align:center;margin:10px 0 2px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--grn)}
-#plPrint .tgp{border:1px solid var(--bdr2);border-radius:9px;overflow:hidden}
 #plPrint .tg{width:100%}
 #plPrint .tg-col{min-width:0 !important;flex-shrink:1}
 #plPrint .tg-ev{box-shadow:none}
-#plPrint .tt-note{margin:12px 0 0}
+/* 시간표 포스터 */
+#plPrint .ttp{display:flex;flex-direction:column;background:#0b1f4d}
+#plPrint .ttp .im{display:block;width:100%;height:auto;flex:none}
+#plPrint .ttp .mid{position:relative;flex:1 0 auto;padding:2px 3.2% 8px}
+#plPrint .ttp .bg{position:absolute;left:0;top:-1px;width:100%;height:calc(100% + 2px)}
+#plPrint .ttp .pn{position:relative;border-radius:14px;overflow:hidden;border:2px solid #dfe8f7;background:#eef3fa}
+#plPrint .ttp .tg-hd{background:#0b2a66;height:40px;font-size:20px;font-weight:900;border-bottom:none}
+#plPrint .ttp .tg-axis{position:relative;background:#f8fafd;width:58px;flex-basis:58px;border-right-color:#b9c8e0}
+#plPrint .ttp .tg-col,#plPrint .ttp .tg-ln{border-color:#b9c8e0}
+#plPrint .ttp .tg-hr{left:0;right:0;text-align:center;font-size:16px;font-weight:900;color:#0b2a66;margin-top:6px}
+#plPrint .ttp .tg-ev{border-radius:10px;padding:5px 7px}
+#plPrint .ttp .tg-ev .t{font-size:11.5px;font-weight:700}
+#plPrint .ttp .tg-ev .n{font-weight:900}
+#plPrint .ttp .tt-note{position:relative;margin:8px 0 0;border:2px solid #f5c518;background:#fffbea;color:#0b2a66;font-weight:700}
+#plPrint .ttp .dt{position:relative;width:max-content;margin:6px 0 0 auto;padding:2px 9px;border-radius:999px;background:#0b2a66;font-size:10.5px;font-weight:700;color:#fff}
 @media print{
   html,body{position:static !important;height:auto !important;overflow:visible !important;background:#fff !important}
   body>*{display:none !important}
@@ -702,8 +715,8 @@ const LT_EN = {'개인레슨':'PRIVATE','그룹레슨':'GROUP','원포인트레�
 const TERMS   = ['1'];                  // 월 단위 결제 (선불/2개월 의무 없음)
 const FREQ_STEP = 5;                     // 횟수 할인: 주1회 대비 (주N−1)×5% (주5회 20%)
 const MEMBER_DISC = 30;                  // 교인(교회 등록자) 할인 30% — 정가 대비, 중복 없음
-const APP_VERSION = 'v2027.01.02b';      // 빌드 버전 — 설정 하단 표시(최신 반영 확인용)
-const APP_BUILD   = '안내 문구 직접 수정';
+const APP_VERSION = 'v2027.01.02c';      // 빌드 버전 — 설정 하단 표시(최신 반영 확인용)
+const APP_BUILD   = '시간표 프린트 포스터 디자인';
 const FREQS   = [1,2,3,4,5];            // 주 N회
 const WEEKS_PER_MONTH = 4;              // 1달 = 4주 (총 횟수 산정 기준)
 const POS     = ['FW','MF','DF','GK','없음'];
@@ -1661,21 +1674,26 @@ function saveSlot(id){
 }
 function delSlot(id){ cfg.timetable=(cfg.timetable||[]).filter(s=>s.id!==id); persist(); renderPage(); toast2('삭제되었습니다','err'); }
 // 고정 시간표 프린트/PDF — 요금표와 동일하게 #plPrint 영역을 사용
+// 포스터 디자인: 배경 이미지(img/tt-*.jpg) 위에 실제 수업을 그린다
 function ttPrintBuild(){
-  const grid=timeGrid(WDAY.map((w,d)=>({label:w,color:dowColor(d)})),fixedItems(false),{hourH:86,gapH:30,colW:90});
+  const cols=WDAY.map((w,d)=>({label:w,color:d===0?'#ff5a4f':d===6?'#ffe14a':'#fff'})), items=fixedItems(false);
+  const build=hourH=>timeGrid(cols,items,{hourH,gapH:Math.round(hourH*.45),colW:90});
+  // 수업 시간대가 적으면 칸을 키워 포스터를 채우고, 많으면 기본 높이(전체는 1페이지로 자동 축소)
+  const unit=(build(100).match(/tg-bd" style="height:(\d+)px/)||[])[1]/100;
+  const grid=build(Math.round(Math.max(60,Math.min(96,600/unit))));
   const n=new Date(), stamp=`${n.getFullYear()}.${String(n.getMonth()+1).padStart(2,'0')}.${String(n.getDate()).padStart(2,'0')}`;
-  return `<div class="pl-sheet">
-    <div class="pl-band"><img class="crest" src="${PL_CREST}" alt="EZRA FC"><div class="bt"><div class="kr">에스라 풋볼 클럽</div><div class="en">EZRA FOOTBALL CLUB</div></div><div class="tag">주간 시간표</div></div>
-    <div class="pl-body">
-      <p class="lead">매주 반복되는 <b>고정 수업 시간표</b>입니다. · 기준일 ${stamp}</p>
-      <div class="tgp">${grid}</div>
+  return `<div class="pl-sheet ttp">
+    <img class="im" src="img/tt-top.jpg" alt="에스라 풋볼 클럽 주간 시간표">
+    <div class="mid"><img class="bg" src="img/tt-mid.jpg" alt="">
+      <div class="pn">${grid}</div>
       ${ttNotePrint()}
-      <div class="foot">EZRA FOOTBALL CLUB · THE POWER OF HELP</div>
+      <div class="dt">기준일 ${stamp}</div>
     </div>
+    <img class="im" src="img/tt-bottom.jpg" alt="도움이 가지는 힘 · THE POWER OF HELP">
   </div>`;
 }
 function printTimetable(){
-  if(isMobile){ savePdf(ttPrintBuild(),'에스라풋볼클럽_주간시간표'); return; }
+  if(isMobile){ savePdf(ttPrintBuild(),'에스라풋볼클럽_주간시간표',0); return; }
   $('plPrint').innerHTML=ttPrintBuild();
   printOnePage();
 }
@@ -1689,13 +1707,17 @@ function fitWidth(el, base, ratio){
     if(ht<=w*ratio) break;
     w=Math.ceil(ht/ratio)+2;
   }
+  const sh=el.querySelector('.ttp'); if(sh) sh.style.minHeight=Math.floor(w*ratio)-1+'px';   // 포스터는 용지 끝까지 채움
   return w;
 }
+// 이미지가 모두 그려질 준비가 될 때까지 대기
+const imgsReady=el=>Promise.all([...el.querySelectorAll('img')].map(i=>i.decode().catch(()=>{})));
 // 인쇄창 출력: 항상 1페이지 (A4·Letter 모두 여유 있게 맞춤)
 async function printOnePage(){
   const el=$('plPrint'), W=720, H=940;
   if(document.fonts) await document.fonts.ready;
   el.classList.add('cap');
+  await imgsReady(el);
   const w=fitWidth(el,W,H/W);
   el.classList.remove('cap'); el.style.width='';
   const sh=el.firstElementChild;
@@ -1992,27 +2014,28 @@ function loadLib(src){
   }));
 }
 function loadPdfLibs(){ return Promise.all([loadLib('vendor/html2canvas.min.js'),loadLib('vendor/jspdf.umd.min.js')]); }
-async function makePdf(name){
+async function makePdf(name,mg=8){                          // mg: 여백(mm)
   await loadPdfLibs();
   const el=$('plPrint');
   el.classList.add('cap');
   try{
     if(document.fonts) await document.fonts.ready;
-    const w0=fitWidth(el,740,281/194);
+    await imgsReady(el);
+    const pw=210-mg*2, ph=297-mg*2, w0=fitWidth(el,740,ph/pw);
     const cv=await html2canvas(el,{scale:2.5*740/w0,backgroundColor:'#ffffff',logging:false,windowWidth:Math.max(1024,w0)});
     const doc=new jspdf.jsPDF({unit:'mm',format:'a4',compress:true});
-    const k=Math.min(194/cv.width, 281/cv.height);        // A4, 여백 8mm, 한 장에 맞춤
+    const k=Math.min(pw/cv.width, ph/cv.height);          // A4 한 장에 맞춤
     const w=cv.width*k, ht=cv.height*k;
-    doc.addImage(cv.toDataURL('image/jpeg',.95),'JPEG',(210-w)/2,8,w,ht);
+    doc.addImage(cv.toDataURL('image/jpeg',.95),'JPEG',(210-w)/2,mg,w,ht);
     return new File([doc.output('blob')], name+'.pdf', {type:'application/pdf'});
   } finally { el.classList.remove('cap'); el.style.width=''; }
 }
-async function savePdf(html,name){
+async function savePdf(html,name,mg){
   if(pdfBusy) return;
   pdfBusy=true;
   $('plPrint').innerHTML=html;
   toast2('PDF 만드는 중…');
-  try{ pdfFile=await makePdf(name); }
+  try{ pdfFile=await makePdf(name,mg); }
   catch(e){ console.warn('[pdf] failed, falling back to print', e); printOnePage(); return; }
   finally{ pdfBusy=false; }
   if(isMobile && navigator.canShare && navigator.canShare({files:[pdfFile]})) sharePdf();
